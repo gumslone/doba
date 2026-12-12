@@ -24,7 +24,14 @@ class VoucherIssued extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public GiftVoucher $voucher) {}
+    public function __construct(public GiftVoucher $voucher)
+    {
+        // The whole message in the language it is written for — dates and
+        // month names included. Blade's own strings were always passed
+        // the right locale; translatedFormat() follows the process's, and
+        // a German guest was told to arrive on "Saturday, 21 Nov".
+        $this->locale($voucher->locale);
+    }
 
     public function envelope(): Envelope
     {

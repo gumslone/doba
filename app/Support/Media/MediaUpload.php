@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * The one place an uploaded image becomes a media row: stored under a
@@ -20,17 +21,23 @@ use Illuminate\Support\Str;
  */
 class MediaUpload
 {
+    /** What the content sniffs as → what it is stored as. Nothing else is. */
+    private const EXTENSIONS = ['jpg' => 'jpg', 'jpeg' => 'jpg', 'png' => 'png', 'webp' => 'webp'];
+
     public function __construct(protected DerivativeGenerator $derivatives) {}
 
     public function attach(Model&HasMedia $subject, UploadedFile $file): Media
     {
         $directory = Str::plural(Str::kebab(class_basename($subject))).'/'.$subject->getKey();
 
-        $path = $file->storeAs(
-            $directory,
-            Str::random(20).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg'),
-            'public'
-        );
+        // The extension comes from what the file IS, never from what the
+        // upload called itself. The validator checks the content; this used
+        // to keep the client's name, so a JPEG called x.html was stored —
+        // and served, from the hotel's own origin — as a web page.
+        $extension = self::EXTENSIONS[strtolower((string) $file->guessExtension())]
+            ?? throw new InvalidArgumentException('Only JPEG, PNG and WebP images can be stored.');
+
+        $path = $file->storeAs($directory, Str::random(20).'.'.$extension, 'public');
 
         /** @var Media $media */
         $media = $subject->media()->create([

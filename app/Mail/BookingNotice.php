@@ -35,7 +35,10 @@ class BookingNotice extends Mailable
         public Booking $booking,
         public string $event,
         public int $restoredToVoucher = 0,
-    ) {}
+    ) {
+        // The hotel's own language, whoever triggered the send.
+        $this->locale((string) config('app.locale'));
+    }
 
     /**
      * Queue it, if the hotel wants these and has somewhere to read them.

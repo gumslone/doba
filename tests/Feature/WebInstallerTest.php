@@ -186,3 +186,27 @@ it('tells a beginner where the PHP version lives, panel by panel', function (): 
         // no match, no enums, no readonly, no nullsafe in this file.
         ->and($source)->not->toMatch('/\bmatch\s*\(|\?->|\breadonly\b|\benum\s+\w+/');
 });
+
+it('keeps its token where the web server will not hand it out', function (): void {
+    $token = $this->installer->ensureToken();
+    $file = (string) file_get_contents($this->installer->tokenPath());
+
+    // It sits in the web root. As a .txt it was served to anyone who
+    // asked for it by name; as PHP it runs, and the first thing it does
+    // is stop.
+    expect($this->installer->tokenPath())->toEndWith('.php')
+        ->and($file)->toStartWith('<?php http_response_code(404); exit; ?>')
+        ->and($file)->toContain($token)
+        // Pasting the whole file, guard line and all, is accepted.
+        ->and($this->installer->tokenValid($file))->toBeTrue();
+});
+
+it('writes only a real, single-line address into .env', function (): void {
+    expect(DobaWebInstaller::cleanUrl('https://hotel.example/'))->toBe('https://hotel.example')
+        ->and(DobaWebInstaller::cleanUrl('http://localhost:8080/doba'))->toBe('http://localhost:8080/doba')
+        // A line break in .env starts a new setting.
+        ->and(DobaWebInstaller::cleanUrl("https://hotel.example\nDOBA_INSTALL_TOKEN=/tmp/x"))->toBeNull()
+        ->and(DobaWebInstaller::cleanUrl('javascript:alert(1)'))->toBeNull()
+        ->and(DobaWebInstaller::cleanUrl('https://hotel.example/"quoted'))->toBeNull()
+        ->and(DobaWebInstaller::cleanUrl(''))->toBeNull();
+});

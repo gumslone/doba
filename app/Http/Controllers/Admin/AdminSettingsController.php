@@ -35,7 +35,7 @@ class AdminSettingsController extends Controller
         'general' => ['name', 'star_rating', 'since'],
         'contact' => ['email', 'phone', 'street', 'postal_code', 'city', 'country', 'latitude', 'longitude'],
         'social' => ['facebook', 'instagram', 'tripadvisor'],
-        'tax' => ['vat_id', 'accommodation_rate'],
+        'tax' => ['vat_id', 'accommodation_rate', 'cleaning_rate'],
         'analytics' => ['id'],
     ];
 

@@ -9,6 +9,7 @@ use App\Jobs\DeliverWebhook;
 use App\Models\ApiClient;
 use App\Models\WebhookEndpoint;
 use App\Support\Api\Problem;
+use App\Support\Security\OutboundUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -50,6 +51,13 @@ class WebhookController extends Controller
 
         if ($validator->fails()) {
             return Problem::validation($validator->errors()->toArray());
+        }
+
+        // Not an address inside this server's own network: a key that can
+        // register webhooks must not be a way to make the hotel's server
+        // call its neighbours.
+        if (OutboundUrl::isInternal((string) $validator->validated()['url'])) {
+            return Problem::validation(['url' => ['The address must be a public https address.']]);
         }
 
         $secret = Str::random(48);

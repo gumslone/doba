@@ -28,7 +28,14 @@ class BookingCancelled extends Mailable
     /**
      * @param  int  $restoredToVoucher  what already went back onto a gift voucher, in minor units
      */
-    public function __construct(public Booking $booking, public int $restoredToVoucher = 0) {}
+    public function __construct(public Booking $booking, public int $restoredToVoucher = 0)
+    {
+        // The whole message in the language it is written for — dates and
+        // month names included. Blade's own strings were always passed
+        // the right locale; translatedFormat() follows the process's, and
+        // a German guest was told to arrive on "Saturday, 21 Nov".
+        $this->locale($booking->locale);
+    }
 
     public function envelope(): Envelope
     {

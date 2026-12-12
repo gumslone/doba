@@ -46,8 +46,15 @@ class SeoServiceProvider extends ServiceProvider
         // outage on the hotel's own website. Keyed on the API key rather
         // than the IP, so one noisy partner cannot exhaust the budget of
         // everybody sharing a NAT with them.
-        RateLimiter::for('api', static fn (Request $request) => Limit::perMinute(120)
-            ->by($request->header('X-Api-Key-Id') ?? (string) $request->ip()));
+        //
+        // And on the address as well: the key id is a header the caller
+        // writes, so a flood that invents a new one per request was never
+        // throttled at all — and every request cost a password hash and a
+        // row in the request log.
+        RateLimiter::for('api', static fn (Request $request) => [
+            Limit::perMinute(120)->by('key:'.($request->header('X-Api-Key-Id') ?? (string) $request->ip())),
+            Limit::perMinute(300)->by('ip:'.$request->ip()),
+        ]);
 
         // Emptied as each request picks up its route. `scoped` alone is a
         // promise the container keeps only where a request ends the

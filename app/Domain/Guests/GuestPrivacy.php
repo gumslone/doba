@@ -7,6 +7,9 @@ namespace App\Domain\Guests;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingRegistration;
+use App\Models\BookingRoom;
+use App\Models\Enquiry;
+use App\Models\GiftVoucher;
 use App\Models\Guest;
 use App\Models\Review;
 use Carbon\CarbonImmutable;
@@ -85,7 +88,29 @@ class GuestPrivacy
                 // and the part they are most entitled to ask about.
                 'registration_form' => $booking->registration?->party,
                 'booked_at' => $booking->created_at?->toIso8601String(),
+                // Recorded when they booked, and theirs to know about.
+                'ip_address' => $booking->ip_address,
+                'user_agent' => $booking->user_agent,
             ])->values()->all(),
+            // Everything else filed under their address: what they wrote
+            // to the hotel, and vouchers they bought.
+            'enquiries' => Enquiry::query()->where('email', $guest->email)->orderBy('id')->get()
+                ->map(static fn (Enquiry $enquiry): array => [
+                    'sent_at' => $enquiry->created_at?->toIso8601String(),
+                    'name' => $enquiry->name,
+                    'phone' => $enquiry->phone,
+                    'message' => $enquiry->message,
+                    'reply' => $enquiry->reply,
+                ])->all(),
+            'gift_vouchers' => GiftVoucher::query()->where('buyer_email', $guest->email)->orderBy('id')->get()
+                ->map(static fn (GiftVoucher $voucher): array => [
+                    'code' => $voucher->code,
+                    'amount' => $voucher->initial_amount,
+                    'currency' => $voucher->currency,
+                    'bought_as' => $voucher->buyer_name,
+                    'for' => $voucher->recipient_name,
+                    'message' => $voucher->message,
+                ])->all(),
         ];
     }
 
@@ -106,9 +131,35 @@ class GuestPrivacy
         }
 
         DB::transaction(function () use ($guest): void {
+            $email = (string) $guest->email;
+
             $guest->bookings()->update([
-                // The guest's own words about themselves go with them.
+                // The guest's own words about themselves go with them —
+                // and what was recorded about them without their typing
+                // it: where they booked from, on what, and what the desk
+                // wrote about them.
                 'guest_notes' => null,
+                'internal_notes' => null,
+                'ip_address' => null,
+                'user_agent' => null,
+            ]);
+
+            // The names of whoever slept in each room.
+            BookingRoom::query()->whereIn('booking_id', $guest->bookings()->select('id'))->update(['guest_name' => null]);
+
+            // What they wrote to the hotel under the same address. A
+            // message is nothing but personal data; there are no books to
+            // keep it for.
+            Enquiry::query()->where('email', $email)->delete();
+
+            // Vouchers they bought are money the hotel still owes, so the
+            // voucher stays — without the buyer's name and address, or
+            // the words they had printed on it.
+            GiftVoucher::query()->where('buyer_email', $email)->update([
+                'buyer_name' => 'Anonymised',
+                'buyer_email' => null,
+                'recipient_name' => null,
+                'message' => null,
             ]);
 
             // And their words about us. A review is personal data twice

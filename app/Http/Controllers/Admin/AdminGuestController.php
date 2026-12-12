@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Guests\GuestPrivacy;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
+use App\Support\Csv;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,7 +139,8 @@ class AdminGuestController extends Controller
             fputcsv($out, ['email', 'first_name', 'last_name', 'locale']);
 
             foreach ($guests as $guest) {
-                fputcsv($out, [$guest->email, $guest->first_name, $guest->last_name, $guest->locale]);
+                // Typed by the guest on a public form: never a formula.
+                fputcsv($out, [Csv::text($guest->email), Csv::text($guest->first_name), Csv::text($guest->last_name), $guest->locale]);
             }
 
             fclose($out);

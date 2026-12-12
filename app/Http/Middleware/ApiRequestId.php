@@ -32,6 +32,12 @@ class ApiRequestId
 
         $response->headers->set('X-Request-Id', $requestId);
 
+        // A throttled request is not logged: the log would otherwise be
+        // the thing a flood fills.
+        if ($response->getStatusCode() === 429) {
+            return $response;
+        }
+
         try {
             /** @var ApiClient|null $client */
             $client = $request->attributes->get('api_client');

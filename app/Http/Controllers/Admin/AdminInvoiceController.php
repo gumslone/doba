@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Invoicing\InvoiceRenderer;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Support\Csv;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -90,8 +91,9 @@ class AdminInvoiceController extends Controller
                         $invoice->kind,
                         $invoice->issued_at->toDateString(),
                         $invoice->booking?->reference,
-                        $invoice->billed_to['name'] ?? '',
-                        $invoice->billed_to['country'] ?? '',
+                        // The guest's own typing: text, never a formula.
+                        Csv::text($invoice->billed_to['name'] ?? ''),
+                        Csv::text($invoice->billed_to['country'] ?? ''),
                         $invoice->currency,
                         Money::decimal($invoice->net_total),
                         Money::decimal($invoice->tax_total),

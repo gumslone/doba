@@ -119,7 +119,10 @@ Route::prefix('admin')->middleware(SetAdminLocale::class)->group(function (): vo
             ->name('admin.login.submit');
     });
 
-    Route::middleware(['auth', DemoGuard::class])->group(function (): void {
+    // auth.session: every request checks that the session was opened under
+    // the password the account has now. Without it logoutOtherDevices()
+    // did nothing, and changing a stolen password left the thief logged in.
+    Route::middleware(['auth', 'auth.session', DemoGuard::class])->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('admin.logout');
         Route::redirect('/', '/admin/pages');
 

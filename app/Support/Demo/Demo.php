@@ -32,14 +32,30 @@ final class Demo
         'housekeeping',
         'rooms',
         'availability',
-        'rate-plans',
         'promo-codes',
-        'room-types',
-        'extras',
-        'reviews',
         'guests',
         'vouchers',
         'security/locale',   // kept in the visitor's session, never on the shared account
+    ];
+
+    /*
+     * Not writable, although they are the hotel's own business: room
+     * types, rate plans, extras and review replies. Each carries text
+     * that is printed on the public site, and a demo anybody can log in
+     * to must not be somewhere anybody can publish. They were writable
+     * while the comment above said public content was off.
+     */
+
+    /**
+     * Pages a demo visitor may not even read: they hand out what other
+     * visitors typed — a download of the whole database, the guest book
+     * as a file.
+     */
+    public const PRIVATE_READS = [
+        'update/backups/*',
+        'guests/*/export',
+        'guests/export-consenting',
+        'invoices/export',
     ];
 
     /** Writes refused even inside a writable section. */
@@ -56,7 +72,17 @@ final class Demo
 
     public static function allows(Request $request): bool
     {
-        if (! self::enabled() || $request->isMethodSafe()) {
+        if (! self::enabled()) {
+            return true;
+        }
+
+        if ($request->isMethodSafe()) {
+            foreach (self::PRIVATE_READS as $pattern) {
+                if ($request->is('admin/'.$pattern)) {
+                    return false;
+                }
+            }
+
             return true;
         }
 

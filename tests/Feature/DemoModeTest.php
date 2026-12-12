@@ -86,8 +86,21 @@ it('keeps the desk working and makes everything a stranger could abuse read-only
     $this->actingAs($this->admin)->post('/admin/guests/'.$guest->id.'/erase')->assertSessionHas('demo_blocked');
     expect($guest->fresh()->isAnonymised())->toBeFalse();
 
-    // Reading is never blocked.
+    // Text that is printed on the public site: off, in every section
+    // that carries any. (Room types, rate plans and extras were writable
+    // while the rule above said otherwise.)
+    foreach ([['post', '/admin/room-types'], ['post', '/admin/rate-plans'], ['post', '/admin/extras']] as [$method, $url]) {
+        $this->actingAs($this->admin)->{$method}($url, [])->assertSessionHas('demo_blocked');
+    }
+
+    // Reading is not blocked —
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk();
+
+    // — except where reading hands out what other visitors typed: the
+    // whole database as a download, the guest book as a file.
+    $this->actingAs($this->admin)->get('/admin/update/backups/2026-11-18-031500')->assertSessionHas('demo_blocked');
+    $this->actingAs($this->admin)->get('/admin/guests/'.$guest->id.'/export')->assertSessionHas('demo_blocked');
+    $this->actingAs($this->admin)->get('/admin/guests/export-consenting')->assertSessionHas('demo_blocked');
 });
 
 it('never mails, never takes a card, and stays out of search engines', function (): void {

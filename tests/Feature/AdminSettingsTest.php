@@ -29,7 +29,7 @@ function settingsPayload(array $overrides = []): array
             ['icon' => 'x', 'title' => '', 'subtitle' => 'dropped because untitled'],
         ],
         'social' => ['instagram' => 'https://instagram.com/bergblick'],
-        'tax' => ['vat_id' => 'ATU12345678', 'accommodation_rate' => 1000],
+        'tax' => ['vat_id' => 'ATU12345678', 'accommodation_rate' => 1000, 'cleaning_rate' => 2000],
         'analytics' => ['id' => ''],
         'env' => ['timezone' => 'Europe/Vienna', 'currency' => 'eur', 'checkin_from' => '14:00', 'checkout_until' => '10:30'],
     ], $overrides);
@@ -56,7 +56,10 @@ it('saves plain, per-language and runtime settings in one go', function (): void
     expect($hotel->name)->toBe('Hotel Bergblick')
         ->and($hotel->get('contact.city'))->toBe('Seefeld')
         ->and($hotel->hasCoordinates())->toBeTrue()
-        ->and($hotel->get('tax.accommodation_rate'))->toBe(1000);
+        ->and($hotel->get('tax.accommodation_rate'))->toBe(1000)
+        // Accepted, shown as saved, and thrown away: every invoice then
+        // taxed the cleaning fee at the accommodation rate.
+        ->and((int) $hotel->get('tax.cleaning_rate'))->toBe(2000);
 
     // Per-language, resolved by the active locale — the same maps the
     // wizard and the seeder write, so nothing downstream changes.

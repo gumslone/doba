@@ -8,6 +8,7 @@ use App\Support\Alerts\Alerts;
 use App\Support\Demo\Demo;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -59,6 +60,12 @@ class AppServiceProvider extends ServiceProvider
                 'doba.seo.noindex' => true,
             ]);
         }
+
+        // A guest's name goes into Markdown mail. Blade escapes HTML, but
+        // the result is then read as Markdown: a first name of
+        // "[Confirm your card](https://…)" became a link in a mail the
+        // hotel's own server sent, to whatever address the form was given.
+        Markdown::withSecuredEncoding();
 
         if (self::shouldForceHttps((string) $this->app->environment(), (string) config('app.url'))) {
             URL::forceScheme('https');

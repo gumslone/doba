@@ -10,6 +10,7 @@ use App\Models\ChannelFeed;
 use App\Models\RoomType;
 use App\Support\Hotel\Clock;
 use App\Support\Hotel\HotelSettings;
+use App\Support\Security\OutboundUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -62,9 +63,10 @@ class ChannelSyncService
         }
 
         try {
-            $response = Http::timeout(20)
-                ->withHeaders(['Accept' => 'text/calendar, text/plain'])
-                ->get($feed->import_url);
+            // Redirects are followed one hop at a time, each to a public
+            // address only: the check above looked at the first URL, and
+            // the client then went wherever it was told.
+            $response = OutboundUrl::get($feed->import_url, ['Accept' => 'text/calendar, text/plain']);
 
             if (! $response->successful()) {
                 return $this->fail($feed, "HTTP {$response->status()}", $now);
@@ -384,35 +386,7 @@ class ChannelSyncService
      */
     protected function isFetchable(string $url): bool
     {
-        $parts = parse_url($url);
-
-        if (! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
-            return false;
-        }
-
-        $host = $parts['host'] ?? '';
-
-        if ($host === '') {
-            return false;
-        }
-
-        // A hostname is resolved first, so `internal.example.com` pointing
-        // at 10.0.0.5 is caught alongside a literal address.
-        $ips = filter_var($host, FILTER_VALIDATE_IP) !== false
-            ? [$host]
-            : (array) gethostbynamel($host);
-
-        if ($ips === []) {
-            return false;
-        }
-
-        foreach ($ips as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                return false;
-            }
-        }
-
-        return true;
+        return OutboundUrl::isPublic($url);
     }
 
     /**

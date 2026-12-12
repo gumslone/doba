@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Support\Demo\Demo;
 use App\Support\Scheduling\CatchUp;
 use App\Support\Scheduling\Heartbeat;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -32,7 +33,9 @@ Schedule::command('doba:sitemap')->dailyAt('03:00');
 
 // On by default. A hotel that never once thought about backups is exactly
 // the hotel that needs them; leave DOBA_BACKUP_AT empty to opt out.
-if (($backupAt = config('doba.backups.nightly_at')) !== null && $backupAt !== '') {
+// Not on a public demo: its database is other visitors' typing, wiped
+// every night anyway, and a backup there is only something to download.
+if (! Demo::enabled() && ($backupAt = config('doba.backups.nightly_at')) !== null && $backupAt !== '') {
     Schedule::command('doba:backup')->dailyAt((string) $backupAt)->withoutOverlapping();
 }
 Schedule::command('doba:images')->dailyAt('03:30');
@@ -61,6 +64,12 @@ Schedule::command('doba:guests:anonymise')->weeklyOn(1, '04:30')->withoutOverlap
 if (Demo::enabled()) {
     Schedule::command('doba:demo:reset')->dailyAt((string) config('doba.demo.reset_at', '04:00'))->withoutOverlapping();
 }
+
+// The API request log is for looking at last week, not for keeping:
+// nothing ever emptied it.
+Schedule::call(static fn () => DB::table('api_request_logs')->where('created_at', '<', now()->subDays(30))->delete())
+    ->dailyAt('04:15')
+    ->name('doba:api-log-prune');
 
 // Last, so it sends what the entries above queued in this same minute.
 // The worker for a host that cannot keep one running (§15): retries,

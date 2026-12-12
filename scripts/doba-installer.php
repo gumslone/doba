@@ -40,7 +40,14 @@ if (PHP_VERSION_ID < 70400) {
 class DobaWebInstaller
 {
     const REPO = 'gumslone/doba';
-    const TOKEN_FILE = 'doba-installer-token.txt';
+    /**
+     * A .php file, not .txt: it sits in the web root beside this script,
+     * and a text file there is served to anyone who asks for it by name.
+     * As PHP it runs instead, and answers with nothing.
+     */
+    const TOKEN_FILE = 'doba-installer-token.php';
+
+    const TOKEN_GUARD = "<?php http_response_code(404); exit; ?>\n";
 
     /** @var string */
     private $dir;
@@ -209,18 +216,42 @@ class DobaWebInstaller
     public function ensureToken(): string
     {
         if (!is_file($this->tokenPath())) {
-            file_put_contents($this->tokenPath(), bin2hex(random_bytes(20)));
+            file_put_contents($this->tokenPath(), self::TOKEN_GUARD . bin2hex(random_bytes(20)) . "\n");
             @chmod($this->tokenPath(), 0600);
         }
 
-        return trim((string) file_get_contents($this->tokenPath()));
+        // The token is the last line; the first is the guard.
+        $lines = preg_split('/\R/', trim((string) file_get_contents($this->tokenPath())));
+
+        return trim((string) end($lines));
+    }
+
+    /**
+     * The site address, or null when what was typed is not one.
+     *
+     * It is written into .env, where a line break starts a new setting:
+     * anything but a single plain http(s) address is refused.
+     */
+    public static function cleanUrl(string $url): ?string
+    {
+        $url = trim($url);
+
+        if (preg_match('#^https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/\-]*)?$#', $url) !== 1) {
+            return null;
+        }
+
+        return rtrim($url, '/');
     }
 
     public function tokenValid(string $given): bool
     {
+        // Pasting the whole file is fine: the code is its last line.
+        $lines = preg_split('/\R/', trim($given));
+        $given = trim((string) end($lines));
+
         return is_file($this->tokenPath())
             && $given !== ''
-            && hash_equals($this->ensureToken(), trim($given));
+            && hash_equals($this->ensureToken(), $given);
     }
 
     // ------------------------------------------------------------ release
@@ -568,7 +599,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $version = $installer->install(
-            isset($_POST['url']) && trim((string) $_POST['url']) !== '' ? (string) $_POST['url'] : $installer->guessUrl(),
+            DobaWebInstaller::cleanUrl(isset($_POST['url']) ? (string) $_POST['url'] : '') ?? $installer->guessUrl(),
             !empty($_POST['htaccess'])
         );
     } catch (Throwable $e) {
@@ -642,7 +673,7 @@ $page('Install Doba', '<p>This downloads the newest Doba release from GitHub, ve
     . '<form method="post">'
     . '<label for="token">Proof this server is yours</label>'
     . '<p class="hint">A file named <code>' . htmlspecialchars(DobaWebInstaller::TOKEN_FILE) . '</code> was just written '
-    . 'next to this script. Open it (FTP, or your host\'s file manager) and paste its contents:</p>'
+    . 'next to this script. Open it (FTP, or your host\'s file manager) and paste its last line — the long code:</p>'
     . '<input type="text" id="token" name="token" required autocomplete="off">'
     . '<label for="url">Public address of the site</label>'
     . '<input type="url" id="url" name="url" value="' . htmlspecialchars($installer->guessUrl()) . '">'

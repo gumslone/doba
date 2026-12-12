@@ -8,10 +8,15 @@ A public demo is one switch: `DOBA_DEMO=true`. With it on, a Doba install
   opens it;
 - says it is a demo on every page and prints the admin login there, because
   standing behind the desk is what convinces a hotelier;
-- keeps the desk, bookings, rates, room types, rooms and housekeeping fully
-  working, and makes read-only everything a stranger could use against the
-  next visitor or the host: website content, photos, styles, settings, mail,
-  API keys, channels, the directory, the updater and the account;
+- keeps the desk, bookings, desk payments, the availability and price
+  calendar, promo codes, doors, housekeeping and vouchers fully working,
+  and makes read-only everything a stranger could use against the next
+  visitor or the host: anything whose text is printed on the public site
+  (pages, room types, rate plans, extras, review replies), photos, styles,
+  settings, mail, API keys, channels, the directory, the updater and the
+  account;
+- hands out no downloads of what other visitors typed: no database backup,
+  no guest export — and takes no nightly backup at all;
 - never sends mail (the mailer is forced to the log) and never takes a
   payment (online payment is forced off);
 - sends `noindex`, so the demo never competes with your own site in search;

@@ -27,7 +27,14 @@ class BookingConfirmed extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Booking $booking) {}
+    public function __construct(public Booking $booking)
+    {
+        // The whole message in the language it is written for — dates and
+        // month names included. Blade's own strings were always passed
+        // the right locale; translatedFormat() follows the process's, and
+        // a German guest was told to arrive on "Saturday, 21 Nov".
+        $this->locale($booking->locale);
+    }
 
     public function envelope(): Envelope
     {

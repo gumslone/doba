@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use App\Support\Security\OutboundUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,6 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -90,7 +92,15 @@ class DeliverWebhook implements ShouldQueue
         $error = null;
 
         try {
+            // Checked at delivery, not only when the address was saved:
+            // a name can be pointed somewhere else afterwards. And no
+            // redirects — a webhook is a POST to one address.
+            if (OutboundUrl::isInternal($this->endpoint->url)) {
+                throw new RuntimeException('The endpoint address is not a public http(s) address.');
+            }
+
             $response = Http::timeout(10)
+                ->withOptions(['allow_redirects' => false])
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'X-Signature' => sprintf('t=%d,v1=%s', $timestamp, $signature),
@@ -151,6 +161,6 @@ class DeliverWebhook implements ShouldQueue
         }
 
         // Thrown so the queue retries it on the backoff schedule.
-        throw new \RuntimeException('Webhook delivery failed: '.$error);
+        throw new RuntimeException('Webhook delivery failed: '.$error);
     }
 }
