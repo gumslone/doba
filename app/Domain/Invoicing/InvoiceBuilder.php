@@ -39,7 +39,7 @@ class InvoiceBuilder
      */
     public function issue(Booking $booking, ?CarbonImmutable $at = null): Invoice
     {
-        $existing = Invoice::query()->where('booking_id', $booking->id)->first();
+        $existing = $this->current($booking);
 
         if ($existing !== null) {
             return $existing;
@@ -145,6 +145,45 @@ class InvoiceBuilder
 
             return $invoice->load('lines');
         });
+    }
+
+    /**
+     * The invoice that stands for this booking today: the newest one that
+     * has not been reversed by a credit note.
+     */
+    public function current(Booking $booking): ?Invoice
+    {
+        return Invoice::query()
+            ->where('booking_id', $booking->id)
+            ->where('kind', Invoice::INVOICE)
+            ->whereDoesntHave('creditNote')
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Replace an invoice the stay has outgrown (§8).
+     *
+     * The desk extends a stay from two nights to four: the booking now
+     * says one price and the invoice the guest downloaded says another,
+     * for dates that are no longer the stay. An issued invoice may not be
+     * edited — so it is reversed by a credit note and a new one is issued
+     * for the stay as it now stands, both in the same numbered series.
+     *
+     * Does nothing where no invoice was issued yet: the first one will
+     * simply be right.
+     */
+    public function reissue(Booking $booking): ?Invoice
+    {
+        $current = $this->current($booking);
+
+        if ($current === null) {
+            return null;
+        }
+
+        $this->creditNote($current);
+
+        return $this->issue($booking->refresh());
     }
 
     /**

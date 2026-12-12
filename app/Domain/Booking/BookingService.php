@@ -14,6 +14,7 @@ use App\Mail\BookingNotice;
 use App\Models\Availability;
 use App\Models\Booking;
 use App\Models\BookingHold;
+use App\Models\BookingRoom;
 use App\Models\Extra;
 use App\Models\Guest;
 use App\Models\PromoCode;
@@ -413,7 +414,7 @@ class BookingService
             throw new InvalidArgumentException('check_in must be before check_out.');
         }
 
-        return DB::transaction(function () use ($booking, $checkIn, $checkOut, $adults, $children): Booking {
+        $booking = DB::transaction(function () use ($booking, $checkIn, $checkOut, $adults, $children): Booking {
             /** @var Booking $booking */
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $booking->load('rooms.roomType', 'rooms.ratePlan');
@@ -476,7 +477,12 @@ class BookingService
                     $row->update([$side => max(0, $row->{$side} - $units)]);
                 }
 
-                $booking->holds()->where('date', $date)->whereNull('released_at')->update(['released_at' => now()]);
+                // Deleted, not stamped as released. A hold row is how the
+                // engine knows which nights a booking occupies: left behind
+                // for a night the stay no longer covers, it made a later
+                // cancellation "free" that night a second time — out from
+                // under whoever had booked it since.
+                $booking->holds()->where('date', $date)->delete();
             }
 
             // Take what it gains, on the same side it already occupies.
@@ -506,17 +512,31 @@ class BookingService
 
             foreach ($booking->rooms as $room) {
                 $perUnit = 0;
+
+                // A night the stay keeps keeps the price it was sold at:
+                // the guest agreed to it, and adding a child to the party
+                // is not a reason to re-quote Tuesday. Only a night the
+                // stay gains is priced fresh.
+                $sold = $room->nights()->get()->mapWithKeys(
+                    static fn ($night): array => [CarbonImmutable::parse((string) $night->date)->toDateString() => (int) $night->price]
+                );
+
                 $room->nights()->delete();
 
                 foreach ($newDates as $date) {
-                    $price = $this->rates->nightlyPrice($roomType, CarbonImmutable::parse($date), Availability::query()
-                        ->where('room_type_id', $roomType->id)->where('date', $date)->first());
+                    $price = $sold->get($date);
 
                     if ($price === null) {
-                        throw new NoAvailabilityException($date);
+                        $price = $this->rates->nightlyPrice($roomType, CarbonImmutable::parse($date), Availability::query()
+                            ->where('room_type_id', $roomType->id)->where('date', $date)->first());
+
+                        if ($price === null) {
+                            throw new NoAvailabilityException($date);
+                        }
+
+                        $price = $room->ratePlan?->adjust($price) ?? $price;
                     }
 
-                    $price = $room->ratePlan?->adjust($price) ?? $price;
                     $room->nights()->create(['date' => $date, 'price' => $price]);
                     $perUnit += $price;
                 }
@@ -531,7 +551,42 @@ class BookingService
             }
 
             $cityTax = self::cityTax($adults, $children, $nights);
+
+            // Breakfast per person per night is a different sum for four
+            // nights than for two. The unit price stays the one agreed.
+            foreach ($booking->extras()->get() as $bookingExtra) {
+                $bookingExtra->forceFill([
+                    'total' => $bookingExtra->unit_price
+                        * $bookingExtra->applies_per->multiplier($nights, $adults + $children)
+                        * max(1, $bookingExtra->quantity),
+                ])->save();
+            }
+
             $extras = (int) $booking->extras()->sum('total');
+
+            // A door that somebody else holds on a night this stay has
+            // just gained cannot stay assigned: two parties with one key
+            // is the one thing the room plan exists to prevent. The desk
+            // picks another; the booking page says so.
+            foreach ($booking->rooms as $room) {
+                if ($room->room_id === null) {
+                    continue;
+                }
+
+                $taken = BookingRoom::query()
+                    ->whereKeyNot($room->id)
+                    ->where('room_id', $room->room_id)
+                    ->whereHas('booking', function ($q) use ($checkIn, $checkOut): void {
+                        $q->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed, BookingStatus::CheckedIn])
+                            ->where('check_in', '<', $checkOut->toDateString())
+                            ->where('check_out', '>', $checkIn->toDateString());
+                    })
+                    ->exists();
+
+                if ($taken) {
+                    $room->forceFill(['room_id' => null])->save();
+                }
+            }
             // Per unit per stay, and the desk cannot change the unit count
             // here, so the cleaning fee is the one number that stays put.
             $total = $subtotal + $extras + $cityTax + $booking->cleaning_fee - $booking->discount_total;
@@ -543,6 +598,7 @@ class BookingService
                 'adults' => $adults,
                 'children' => $children,
                 'subtotal' => $subtotal,
+                'extras_total' => $extras,
                 'city_tax' => $cityTax,
                 'total' => $total,
                 'balance_due' => $total - $booking->paid_amount,
@@ -553,10 +609,20 @@ class BookingService
 
             $this->recordHistory($booking, $booking->status, $booking->status, 'Stay changed at the desk: '.implode('–', [$checkIn->toDateString(), $checkOut->toDateString()]));
 
-            app(Webhooks::class)->emit('booking.updated', $this->webhookPayload($booking->fresh()));
-
             return $booking->fresh();
         });
+
+        app(Webhooks::class)->emit('booking.updated', $this->webhookPayload($booking));
+
+        // The invoice the guest holds describes a stay that no longer
+        // exists. It cannot be edited; it is reversed and reissued (§8).
+        try {
+            app(InvoiceBuilder::class)->reissue($booking);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return $booking->fresh() ?? $booking;
     }
 
     /**

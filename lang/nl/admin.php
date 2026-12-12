@@ -797,4 +797,5 @@ return [
     'booking_no_show_hint' => 'De gast is niet gekomen. De kamer blijft op zijn naam geboekt en er wordt niets terugbetaald.',
     'booking_no_show_done' => 'Gemarkeerd als no-show.',
     'booking_no_show_early' => 'Een boeking kan vóór de aankomstdag geen no-show zijn.',
+    'booking_door_released' => 'De toegewezen kamer is op de nieuwe data bezet door een ander verblijf en is daarom vrijgegeven — kies een andere bij de receptie.',
 ];

@@ -798,4 +798,5 @@ return [
     'booking_no_show_hint' => 'The guest did not arrive. The room stays booked to them and nothing is refunded.',
     'booking_no_show_done' => 'Marked as a no-show.',
     'booking_no_show_early' => 'A booking cannot be a no-show before its arrival day.',
+    'booking_door_released' => 'The door it had is taken by another stay on the new dates, so it was unassigned — choose another on the front desk.',
 ];

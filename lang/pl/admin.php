@@ -797,4 +797,5 @@ return [
     'booking_no_show_hint' => 'Gość nie przyjechał. Pokój pozostaje zarezerwowany na niego i nic nie jest zwracane.',
     'booking_no_show_done' => 'Oznaczono jako niedojazd.',
     'booking_no_show_early' => 'Rezerwacja nie może być niedojazdem przed dniem przyjazdu.',
+    'booking_door_released' => 'Przypisany pokój jest w nowych terminach zajęty przez inny pobyt, więc przypisanie zostało usunięte — wybierz inny w recepcji.',
 ];

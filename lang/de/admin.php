@@ -797,4 +797,5 @@ return [
     'booking_no_show_hint' => 'Der Gast ist nicht angereist. Das Zimmer bleibt auf ihn gebucht, und es wird nichts erstattet.',
     'booking_no_show_done' => 'Als No-Show markiert.',
     'booking_no_show_early' => 'Eine Buchung kann vor dem Anreisetag kein No-Show sein.',
+    'booking_door_released' => 'Das bisher zugewiesene Zimmer ist an den neuen Tagen durch einen anderen Aufenthalt belegt und wurde daher freigegeben – bitte an der Rezeption ein anderes zuweisen.',
 ];

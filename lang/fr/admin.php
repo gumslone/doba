@@ -797,4 +797,5 @@ return [
     'booking_no_show_hint' => 'Le client ne s’est pas présenté. La chambre reste réservée à son nom et rien n’est remboursé.',
     'booking_no_show_done' => 'Marquée comme non-présentation.',
     'booking_no_show_early' => 'Une réservation ne peut pas être une non-présentation avant le jour d’arrivée.',
+    'booking_door_released' => 'La chambre attribuée est occupée par un autre séjour aux nouvelles dates ; l’attribution a donc été retirée — choisissez-en une autre à la réception.',
 ];

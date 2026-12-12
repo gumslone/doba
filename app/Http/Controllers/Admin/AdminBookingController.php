@@ -256,6 +256,8 @@ class AdminBookingController extends Controller
             || (int) $validated['adults'] !== $booking->adults
             || (int) ($validated['children'] ?? 0) !== $booking->children;
 
+        $doorsBefore = $booking->rooms()->whereNotNull('room_id')->count();
+
         if ($datesChanged) {
             try {
                 $bookings->changeStay(
@@ -278,7 +280,10 @@ class AdminBookingController extends Controller
             'internal_notes' => $validated['internal_notes'] ?? null,
         ])->save();
 
-        return back()->with('saved', __('admin.booking_saved'));
+        // Said, not done silently: the desk has to pick another door.
+        $doorReleased = $booking->rooms()->whereNotNull('room_id')->count() < $doorsBefore;
+
+        return back()->with('saved', __('admin.booking_saved').($doorReleased ? ' '.__('admin.booking_door_released') : ''));
     }
 
     /**

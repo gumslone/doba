@@ -179,7 +179,9 @@ class Booking extends Model
      */
     public function invoice(): HasOne
     {
-        return $this->hasOne(Invoice::class)->where('kind', Invoice::INVOICE);
+        // The latest: a stay the desk changed has had its earlier invoice
+        // credited and a corrected one issued in its place.
+        return $this->hasOne(Invoice::class)->where('kind', Invoice::INVOICE)->latest('id');
     }
 
     /**
@@ -189,7 +191,7 @@ class Booking extends Model
      */
     public function creditNote(): HasOne
     {
-        return $this->hasOne(Invoice::class)->where('kind', Invoice::CREDIT_NOTE);
+        return $this->hasOne(Invoice::class)->where('kind', Invoice::CREDIT_NOTE)->latest('id');
     }
 
     /**
