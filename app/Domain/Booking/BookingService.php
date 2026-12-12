@@ -103,6 +103,11 @@ class BookingService
             $perUnitTotal = 0;
             $nightPrices = [];
 
+            // What the people beyond the room's base occupancy pay, per
+            // unit per night — flat, on top of whatever the plan did.
+            [$unitAdults, $unitChildren] = RoomType::partyPerUnit($adults, $children, $units);
+            $surcharge = $roomType->occupancySurcharge($unitAdults, $unitChildren);
+
             foreach ($rows as $row) {
                 $price = $this->rates->nightlyPrice($roomType, $row->date, $row);
 
@@ -112,7 +117,7 @@ class BookingService
 
                 // The plan's adjustment lands here, so the frozen per-night
                 // rows already carry the price the guest agreed to (§7).
-                $price = $ratePlan?->adjust($price) ?? $price;
+                $price = ($ratePlan?->adjust($price) ?? $price) + $surcharge;
 
                 $nightPrices[$row->date->toDateString()] = $price;
                 $perUnitTotal += $price;
@@ -510,8 +515,13 @@ class BookingService
             // adjustment applies to each night the same way place() did.
             $subtotal = 0;
 
+            [$unitAdults, $unitChildren] = RoomType::partyPerUnit($adults, $children, $units);
+            $surcharge = $roomType->occupancySurcharge($unitAdults, $unitChildren);
+
             foreach ($booking->rooms as $room) {
                 $perUnit = 0;
+                // What this room was paying for its extra people before.
+                $surchargeBefore = $roomType->occupancySurcharge((int) $room->adults, (int) $room->children);
 
                 // A night the stay keeps keeps the price it was sold at:
                 // the guest agreed to it, and adding a child to the party
@@ -534,7 +544,11 @@ class BookingService
                             throw new NoAvailabilityException($date);
                         }
 
-                        $price = $room->ratePlan?->adjust($price) ?? $price;
+                        $price = ($room->ratePlan?->adjust($price) ?? $price) + $surcharge;
+                    } else {
+                        // Kept at its price — but a party that grew or
+                        // shrank changes what the extra people pay.
+                        $price += $surcharge - $surchargeBefore;
                     }
 
                     $room->nights()->create(['date' => $date, 'price' => $price]);

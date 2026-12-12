@@ -192,8 +192,10 @@ class AvailabilityService
         CarbonInterface $checkIn,
         CarbonInterface $checkOut,
         ?RatePlan $ratePlan = null,
+        int $adults = 0,
+        int $children = 0,
     ): ?int {
-        $nights = $this->nightlyPrices($roomType, $checkIn, $checkOut, $ratePlan);
+        $nights = $this->nightlyPrices($roomType, $checkIn, $checkOut, $ratePlan, $adults, $children);
 
         return $nights === null ? null : array_sum($nights);
     }
@@ -209,7 +211,13 @@ class AvailabilityService
         CarbonInterface $checkIn,
         CarbonInterface $checkOut,
         ?RatePlan $ratePlan = null,
+        int $adults = 0,
+        int $children = 0,
     ): ?array {
+        // For one unit, with the people who will sleep in it. Left at
+        // zero, the price is for the base occupancy — a "from" price.
+        $surcharge = $roomType->occupancySurcharge($adults, $children);
+
         $checkIn = CarbonImmutable::instance($checkIn)->startOfDay();
         $checkOut = CarbonImmutable::instance($checkOut)->startOfDay();
 
@@ -223,7 +231,9 @@ class AvailabilityService
                 return null;
             }
 
-            $prices[$date->toDateString()] = $ratePlan?->adjust($price) ?? $price;
+            // The plan adjusts the room; the extra person is a flat sum on
+            // top, the same under every plan.
+            $prices[$date->toDateString()] = ($ratePlan?->adjust($price) ?? $price) + $surcharge;
         }
 
         return $prices;
@@ -238,6 +248,8 @@ class AvailabilityService
         RoomType $roomType,
         CarbonInterface $checkIn,
         CarbonInterface $checkOut,
+        int $adults = 0,
+        int $children = 0,
     ): array {
         $nights = (int) CarbonImmutable::instance($checkIn)->startOfDay()
             ->diffInDays(CarbonImmutable::instance($checkOut)->startOfDay());
@@ -251,7 +263,7 @@ class AvailabilityService
                 continue;
             }
 
-            $total = $this->stayPrice($roomType, $checkIn, $checkOut, $plan);
+            $total = $this->stayPrice($roomType, $checkIn, $checkOut, $plan, $adults, $children);
 
             if ($total === null) {
                 continue;
@@ -323,13 +335,13 @@ class AvailabilityService
                     continue;
                 }
 
-                $plans = $this->ratePlansFor($roomType, $checkIn, $checkOut);
+                $plans = $this->ratePlansFor($roomType, $checkIn, $checkOut, $adults, $children);
 
                 // Cheapest eligible plan drives the headline price; the room
                 // page shows the full set. With no plans configured at all the
                 // base price still sells, so a hotel need not define any.
                 $total = $plans === []
-                    ? $this->stayPrice($roomType, $checkIn, $checkOut)
+                    ? $this->stayPrice($roomType, $checkIn, $checkOut, null, $adults, $children)
                     : $plans[0]['total'];
 
                 if ($total === null) {

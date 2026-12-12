@@ -114,7 +114,11 @@ class BookingController extends Controller
                 ->with('booking_error', __('booking.error_gone'));
         }
 
-        $plans = $availability->ratePlansFor($roomType, $stay['check_in'], $stay['check_out']);
+        // Priced for the people who are coming, one unit's worth: a third
+        // adult in a double pays the extra-person price.
+        [$unitAdults, $unitChildren] = RoomType::partyPerUnit($stay['adults'], $stay['children'], $stay['units']);
+
+        $plans = $availability->ratePlansFor($roomType, $stay['check_in'], $stay['check_out'], $unitAdults, $unitChildren);
 
         // The plan the guest picked on the room page, if it is still
         // eligible; otherwise the cheapest one. Never trust the query
@@ -132,7 +136,7 @@ class BookingController extends Controller
             'selected' => $selected,
             // Per room, times the rooms asked for: what the guest will pay.
             'total' => ($selected['total']
-                ?? $availability->stayPrice($roomType, $stay['check_in'], $stay['check_out'])) * $stay['units'],
+                ?? $availability->stayPrice($roomType, $stay['check_in'], $stay['check_out'], null, $unitAdults, $unitChildren)) * $stay['units'],
             // FEATURE_EXTRAS off: nothing to add, so the fieldset never
             // renders — the view already skips an empty list.
             'extras' => (bool) config('doba.features.extras') ? $roomType->availableExtras() : collect(),

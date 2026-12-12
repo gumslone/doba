@@ -228,4 +228,37 @@ class RoomType extends Model implements HasMedia
     {
         return $this->media->firstWhere('is_cover', true) ?? $this->media->first();
     }
+
+    /**
+     * What a party larger than the room's base occupancy pays on top, per
+     * unit per night (§7).
+     *
+     * A double sold for two that also sleeps a third on the sofa bed: the
+     * third person is the surcharge. Adults fill the base places first;
+     * children pay the child price only for places beyond it. The prices
+     * were editable in the admin and printed on the room page for a long
+     * time without ever being added to anything.
+     */
+    public function occupancySurcharge(int $adults, int $children): int
+    {
+        $base = max(1, (int) $this->base_occupancy);
+        $extraAdults = max(0, $adults - $base);
+        $extraChildren = max(0, $children - max(0, $base - $adults));
+
+        return $extraAdults * max(0, (int) $this->extra_adult_price)
+            + $extraChildren * max(0, (int) $this->extra_child_price);
+    }
+
+    /**
+     * How a party is spread over several units of this type, as the
+     * booking stores it: the fuller rooms first.
+     *
+     * @return array{0:int,1:int} adults and children in one unit
+     */
+    public static function partyPerUnit(int $adults, int $children, int $units): array
+    {
+        $units = max(1, $units);
+
+        return [(int) ceil($adults / $units), (int) floor($children / $units)];
+    }
 }

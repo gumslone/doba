@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Domain\Availability\AvailabilityService;
 use App\Domain\Booking\BookingService;
 use App\Enums\BookingStatus;
 use App\Mail\BookingConfirmed;
 use App\Models\Availability;
 use App\Models\Booking;
 use App\Models\Extra;
+use App\Models\RatePlan;
 use App\Models\RoomType;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
@@ -395,4 +397,61 @@ it('advertises scarcity only when units have actually sold', function (): void {
     $this->get('/en/booking/search?'.http_build_query(stayQuery($this->checkIn)))
         ->assertOk()
         ->assertSee(__('booking.only_left', ['count' => 1]));
+});
+
+it('charges for the people beyond the room\'s base occupancy, everywhere a price is shown', function (): void {
+    // Two included, a third adult at 30.00 a night, a child at 15.00. The
+    // prices were editable and printed on the room page — and added to
+    // nothing: three adults paid the two-person price.
+    $family = funnelRoom('FAM', ['base_occupancy' => 2, 'max_occupancy' => 4, 'max_adults' => 3, 'max_children' => 2, 'extra_adult_price' => 3000, 'extra_child_price' => 1500]);
+    openNights($family, $this->checkIn, 6);
+
+    $availability = app(AvailabilityService::class);
+    $out = $this->checkIn->addDays(2);
+
+    expect($availability->stayPrice($family, $this->checkIn, $out, null, 2, 0))->toBe(20000)
+        ->and($availability->stayPrice($family, $this->checkIn, $out, null, 3, 0))->toBe(20000 + 2 * 3000)
+        // Two adults fill the base; the child is the extra person.
+        ->and($availability->stayPrice($family, $this->checkIn, $out, null, 2, 1))->toBe(20000 + 2 * 1500)
+        // One adult and one child are within the base: nothing extra.
+        ->and($availability->stayPrice($family, $this->checkIn, $out, null, 1, 1))->toBe(20000)
+        ->and($availability->stayPrice($family, $this->checkIn, $out, null, 3, 1))->toBe(20000 + 2 * 4500);
+
+    // The search, the checkout and the booking all say the same number.
+    $this->get('/en/booking/search?'.http_build_query(stayQuery($this->checkIn, 2, 3)))
+        ->assertOk()->assertSee('€260');
+
+    $this->get('/en/booking/checkout?'.http_build_query(stayQuery($this->checkIn, 2, 3) + ['room_type' => $family->id]))
+        ->assertOk()->assertSee('€260');
+
+    $this->post('/en/booking', stayQuery($this->checkIn, 2, 3) + [
+        'room_type' => $family->id,
+        'first_name' => 'Anna', 'last_name' => 'K', 'email' => 'three@example.com', 'terms' => '1',
+    ])->assertRedirect();
+
+    $booking = Booking::query()->latest('id')->first();
+
+    expect($booking->subtotal)->toBe(26000)
+        ->and($booking->total)->toBe(26000)
+        // Frozen per night, so reports and the invoice agree.
+        ->and((int) $booking->rooms->first()->nights()->sum('price'))->toBe(26000);
+
+    // The desk adds a child to the party: the nights keep their price,
+    // and the extra person is charged for.
+    $changed = app(BookingService::class)->changeStay($booking, $this->checkIn, $out, 3, 1);
+
+    expect($changed->subtotal)->toBe(26000 + 2 * 1500);
+});
+
+it('adds the extra person as a flat sum, whatever the rate plan took off the room', function (): void {
+    $family = funnelRoom('FM2', ['base_occupancy' => 2, 'max_occupancy' => 3, 'max_adults' => 3, 'extra_adult_price' => 3000]);
+    openNights($family, $this->checkIn, 6);
+
+    $saver = RatePlan::create(['code' => 'SAVER', 'adjustment_type' => 'percent', 'adjustment_value' => -1000, 'refundable' => false, 'is_active' => true]);
+    $saver->translations()->create(['locale' => 'en', 'name' => 'Saver']);
+
+    $offers = app(AvailabilityService::class)->ratePlansFor($family, $this->checkIn, $this->checkIn->addDays(2), 3, 0);
+
+    // 10% off the 100.00 room, then 30.00 for the third adult: 120.00 a night.
+    expect($offers[0]['total'])->toBe(2 * (9000 + 3000));
 });
