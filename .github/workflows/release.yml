@@ -149,7 +149,10 @@ jobs:
           sleep 1
 
           curl -sf http://127.0.0.1:8932/doba-installer.php >/dev/null
-          TOKEN="$(cat "$DOCROOT/doba-installer-token.txt")"
+          # The token is the last line of a .php file: the first is a guard,
+          # so the web server runs the file instead of handing it out.
+          TOKEN="$(tail -n 1 "$DOCROOT/doba-installer-token.php")"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8932/doba-installer-token.php)" = "404"
           curl -sf -m 120 -X POST -d "token=${TOKEN}&url=https://hotel.example"             http://127.0.0.1:8932/doba-installer.php | grep -q 'install wizard'
 
           test -f "$DOCROOT/artisan"
