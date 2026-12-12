@@ -798,4 +798,16 @@ return [
     'booking_no_show_done' => 'Gemarkeerd als no-show.',
     'booking_no_show_early' => 'Een boeking kan vóór de aankomstdag geen no-show zijn.',
     'booking_door_released' => 'De toegewezen kamer is op de nieuwe data bezet door een ander verblijf en is daarom vrijgegeven — kies een andere bij de receptie.',
+
+    // The bookings list.
+    'bookings' => 'Boekingen',
+    'bookings_intro' => 'Alle boekingen, het meest recente verblijf eerst. Zoek op boekingsnummer, naam van de gast of e-mail.',
+    'bookings_search' => 'Boekingsnummer, naam of e-mail',
+    'bookings_status' => 'Status',
+    'bookings_any_status' => 'Elke status',
+    'bookings_refund_owed' => 'Terugbetaling verschuldigd',
+    'bookings_show' => 'Tonen',
+    'bookings_reference' => 'Boekingsnummer',
+    'bookings_stay' => 'Verblijf',
+    'bookings_none' => 'Geen boekingen gevonden.',
 ];

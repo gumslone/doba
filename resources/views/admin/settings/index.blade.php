@@ -151,6 +151,19 @@
                         <input name="usps[{{ $i }}][title]" placeholder="{{ __('admin.settings_usp_title') }}" maxlength="80" value="{{ $row['title'] ?? '' }}" class="{{ $field }}">
                         <input name="usps[{{ $i }}][subtitle]" placeholder="{{ __('admin.settings_usp_subtitle') }}" maxlength="120" value="{{ $row['subtitle'] ?? '' }}" class="{{ $field }} sm:col-span-2">
                     </div>
+                    {{-- The same row in the site's other languages. Left
+                         empty, that language shows the text above. --}}
+                    @foreach (array_slice($locales, 1) as $other)
+                        <div class="grid gap-2 sm:grid-cols-4">
+                            <span class="self-center text-right text-xs uppercase text-neutral-500">{{ $other }}</span>
+                            <input name="usps[{{ $i }}][translations][{{ $other }}][title]" placeholder="{{ __('admin.settings_usp_title') }}" maxlength="80"
+                                   aria-label="{{ __('admin.settings_usp_title') }} ({{ $other }})"
+                                   value="{{ $row['translations'][$other]['title'] ?? '' }}" class="{{ $field }}">
+                            <input name="usps[{{ $i }}][translations][{{ $other }}][subtitle]" placeholder="{{ __('admin.settings_usp_subtitle') }}" maxlength="120"
+                                   aria-label="{{ __('admin.settings_usp_subtitle') }} ({{ $other }})"
+                                   value="{{ $row['translations'][$other]['subtitle'] ?? '' }}" class="{{ $field }} sm:col-span-2">
+                        </div>
+                    @endforeach
                 @endforeach
             </div>
         </section>

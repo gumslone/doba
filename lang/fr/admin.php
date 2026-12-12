@@ -798,4 +798,16 @@ return [
     'booking_no_show_done' => 'Marquée comme non-présentation.',
     'booking_no_show_early' => 'Une réservation ne peut pas être une non-présentation avant le jour d’arrivée.',
     'booking_door_released' => 'La chambre attribuée est occupée par un autre séjour aux nouvelles dates ; l’attribution a donc été retirée — choisissez-en une autre à la réception.',
+
+    // The bookings list.
+    'bookings' => 'Réservations',
+    'bookings_intro' => 'Toutes les réservations, le séjour le plus récent en premier. Recherchez par référence, nom du client ou e-mail.',
+    'bookings_search' => 'Référence, nom ou e-mail',
+    'bookings_status' => 'Statut',
+    'bookings_any_status' => 'Tous les statuts',
+    'bookings_refund_owed' => 'Remboursement dû',
+    'bookings_show' => 'Afficher',
+    'bookings_reference' => 'Référence',
+    'bookings_stay' => 'Séjour',
+    'bookings_none' => 'Aucune réservation ne correspond.',
 ];

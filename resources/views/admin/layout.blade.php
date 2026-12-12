@@ -16,6 +16,7 @@
     $sections = [
         __('admin.group_today') => [
             ['/admin/front-desk', __('admin.front_desk'), 'admin/front-desk*'],
+            ['/admin/bookings', __('admin.bookings'), 'admin/bookings*'],
             ['/admin/guests', __('admin.guests'), 'admin/guests*'],
             // Badges are for what is waiting on a person: unread mail, dirty doors.
             ['/admin/enquiries', __('admin.enquiries'), 'admin/enquiries*', \App\Models\Enquiry::unreadCount()],

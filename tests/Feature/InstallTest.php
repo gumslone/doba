@@ -278,7 +278,10 @@ it('opens in repair mode when the two markers disagree', function (): void {
         ->assertOk()
         ->assertSee(__('install.repair_title'))
         // Emphatically not an offer to install over a live database.
-        ->assertDontSee(__('install.token_label'));
+        ->assertDontSee(__('install.token_label'))
+        // And it does not print where on the server this install lives:
+        // the page is public while the install is in this state.
+        ->assertDontSee(base_path());
 });
 
 it('rejects a weak or breached owner password', function (): void {

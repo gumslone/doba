@@ -115,10 +115,26 @@ class DatabaseSeeder extends Seeder
         // The four-up strip under the booking bar — what makes this house
         // worth choosing, in the hotelier's own words.
         Setting::put('general', 'usps', [
-            ['icon' => 'building', 'title' => '28 rooms', 'subtitle' => 'Never a crowd'],
-            ['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => '900 m², mountain view'],
-            ['icon' => 'dining', 'title' => 'Half board', 'subtitle' => 'Regional, four courses'],
-            ['icon' => 'clock', 'title' => '24 h reception', 'subtitle' => 'Still there late'],
+            ['icon' => 'building', 'title' => '28 rooms', 'subtitle' => 'Never a crowd', 'translations' => [
+                'de' => ['title' => '28 Zimmer', 'subtitle' => 'Nie überlaufen'],
+                'fr' => ['title' => '28 chambres', 'subtitle' => 'Jamais de foule'],
+                'nl' => ['title' => '28 kamers', 'subtitle' => 'Nooit druk'],
+            ]],
+            ['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => '900 m², mountain view', 'translations' => [
+                'de' => ['title' => 'Alpen-Spa', 'subtitle' => '900 m², Bergblick'],
+                'fr' => ['title' => 'Spa alpin', 'subtitle' => '900 m², vue sur les montagnes'],
+                'nl' => ['title' => 'Alpenspa', 'subtitle' => '900 m², uitzicht op de bergen'],
+            ]],
+            ['icon' => 'dining', 'title' => 'Half board', 'subtitle' => 'Regional, four courses', 'translations' => [
+                'de' => ['title' => 'Halbpension', 'subtitle' => 'Regional, vier Gänge'],
+                'fr' => ['title' => 'Demi-pension', 'subtitle' => 'Cuisine régionale, quatre plats'],
+                'nl' => ['title' => 'Halfpension', 'subtitle' => 'Regionaal, vier gangen'],
+            ]],
+            ['icon' => 'clock', 'title' => '24 h reception', 'subtitle' => 'Still there late', 'translations' => [
+                'de' => ['title' => 'Rezeption rund um die Uhr', 'subtitle' => 'Auch spät noch für Sie da'],
+                'fr' => ['title' => 'Réception 24 h/24', 'subtitle' => 'Toujours là, même tard'],
+                'nl' => ['title' => 'Receptie 24 uur', 'subtitle' => 'Ook laat nog aanwezig'],
+            ]],
         ]);
 
         Setting::put('policy', 'cancellation', [

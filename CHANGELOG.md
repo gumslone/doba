@@ -7,6 +7,91 @@ update. Full notes with install and update instructions are on the
 Doba is pre-1.0: no hotel has run on it in production yet, and every
 release so far is marked pre-release for that reason.
 
+## Unreleased
+
+A full review of the code and of the running system, and the fixes for
+what it found. **Update if you run v0.4.0 or earlier**: several of these
+are security or money problems.
+
+### Before you update
+
+- **Confirmation and pay links changed shape.** They now end in the
+  booking's private token, like the manage link. An old link without it
+  answers "not found".
+- **Behind Cloudflare, a load balancer or a reverse proxy on another
+  machine**, set `TRUSTED_PROXIES` to its addresses. Only a proxy on the
+  same machine is believed by default; the Docker image also trusts
+  private ranges.
+- **The hotel timezone is now the one you chose.** If your hotel is not in
+  Central Europe, times and "today" may shift to where they should have
+  been all along. Check Admin → Settings after updating.
+- Guest "stays" and "lifetime value" are recounted from stays that have
+  actually ended.
+- A public demo can no longer edit room types, rate plans, extras or
+  review replies.
+
+### Security
+
+- The installer's "demo content" option left a working `admin@example.com`
+  / `password` account on the live site. It no longer creates it, and the
+  update closes it wherever another account exists.
+- Booking confirmation and pay pages opened on the booking number alone —
+  a counter — and showed the guest's email, dates and price.
+- Any visitor could choose their own IP address with a forwarded-for
+  header and step around every rate limit, the admin login's included.
+  Login and the second factor now also lock per account; a code works
+  once and waits ten minutes at most.
+- Changing the password now ends other sessions.
+- Uploads are stored under the type they really are; a guest's name can no
+  longer become a link in the hotel's mail or a formula in an export;
+  outbound fetches follow redirects only to public addresses; the
+  standalone installer's token is no longer readable over the web.
+
+### Guests hear from the hotel
+
+- **Confirmation mail on shared hosting.** Mail is queued, and without a
+  queue worker nothing sent it. It now goes out right after the booking,
+  and the scheduler retries. The SMTP settings from Admin → Mail were also
+  ignored for the first mail of every request.
+- A guest who cancels gets a mail saying so, and what happens to their
+  money. The hotel gets a mail when a guest books or cancels.
+- Mails are in the guest's language throughout, dates included.
+
+### Money
+
+- **Paying online works.** Stripe's card form is mounted; PayPal, LiqPay
+  and Coinbase guests are sent to the provider and back to their booking;
+  PayPal orders are captured. A payment that arrives after its hold
+  expired gets its room back if it is still free, and a refund if not.
+  Try your provider's sandbox before taking a real booking.
+- **The desk can take money and give it back**: record a payment, refund
+  one, cancel for a guest, mark a no-show, confirm a held booking. A free
+  cancellation puts voucher money back by itself and shows what is still
+  owed on the booking.
+- The cleaning fee no longer vanishes from the total when a guest adds an
+  extra; extra-adult and extra-child prices are charged; promo codes with
+  a minimum total work; the checkout total follows the rate and extras
+  chosen and sits above the button.
+- Changing a stay's dates at the desk reissues the invoice, re-adds
+  per-night extras, keeps the price of nights already sold, and no longer
+  leaves the calendar wrong when that stay is cancelled later.
+
+### Bookings
+
+- The booking form applies the hotel's rules itself: a hand-written
+  request could book sixteen people for one night in a five-person flat
+  with a three-night minimum.
+- Holds last their twenty minutes in every timezone; a hold taken at the
+  desk for a caller lasts a day.
+- A guest who has checked in can no longer cancel from their phone.
+- Channel sync survives a stay that returns to a feed, releases only the
+  nights a block actually took, and stops asking about stays that are
+  simply over.
+- **Without cron, the nightly jobs now run** — backups, guest mail,
+  availability — at the first visit after they are due.
+- A searchable list of all bookings in the admin, with a filter for
+  refunds still owed.
+
 ## v0.4.0 — 2026-09-22
 
 - **Fixed before release:** the new `.htaccess` used a `LocationMatch`

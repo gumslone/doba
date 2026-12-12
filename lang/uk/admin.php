@@ -799,4 +799,16 @@ return [
     'booking_no_show_done' => 'Позначено як незаїзд.',
     'booking_no_show_early' => 'Бронювання не може бути незаїздом до дня заїзду.',
     'booking_door_released' => 'Призначений номер на нові дати зайнятий іншим перебуванням, тому призначення знято — оберіть інший на рецепції.',
+
+    // The bookings list.
+    'bookings' => 'Бронювання',
+    'bookings_intro' => 'Усі бронювання, найновіше перебування першим. Шукайте за номером бронювання, іменем гостя або e-mail.',
+    'bookings_search' => 'Номер, ім’я або e-mail',
+    'bookings_status' => 'Статус',
+    'bookings_any_status' => 'Будь-який статус',
+    'bookings_refund_owed' => 'Потрібне повернення',
+    'bookings_show' => 'Показати',
+    'bookings_reference' => 'Номер бронювання',
+    'bookings_stay' => 'Перебування',
+    'bookings_none' => 'Бронювань не знайдено.',
 ];

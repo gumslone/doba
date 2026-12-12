@@ -221,6 +221,7 @@ Route::prefix('admin')->middleware(SetAdminLocale::class)->group(function (): vo
         Route::post('rooms/{room}', [AdminRoomController::class, 'update'])->name('admin.rooms.update');
         Route::post('rooms/{room}/delete', [AdminRoomController::class, 'destroy'])->name('admin.rooms.destroy');
 
+        Route::get('bookings', [AdminBookingController::class, 'index'])->name('admin.bookings.index');
         Route::get('bookings/create', [AdminBookingController::class, 'create'])->name('admin.bookings.create');
         Route::post('bookings', [AdminBookingController::class, 'store'])->name('admin.bookings.store');
         Route::get('bookings/{booking}/edit', [AdminBookingController::class, 'edit'])->name('admin.bookings.edit');

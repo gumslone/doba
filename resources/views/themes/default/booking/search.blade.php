@@ -75,8 +75,22 @@
                             </div>
 
                             <div class="text-right">
-                                <p class="text-xs uppercase tracking-wide text-neutral-500">{{ __('booking.stay_total') }}</p>
+                                @php $cheapest = $offer['rate_plans'][0]['plan'] ?? null; @endphp
+                                <p class="text-xs uppercase tracking-wide text-neutral-500">
+                                    {{ __('booking.stay_total') }}@if (count($offer['rate_plans']) > 1) · {{ __('common.from') }}@endif
+                                </p>
                                 <p class="text-2xl font-semibold">{{ Money::format($offer['total'] * $stay['units']) }}</p>
+                                @if ($cheapest !== null)
+                                    {{-- The headline is the cheapest rate, and the
+                                         cheapest rate is usually the one that cannot be
+                                         cancelled. Said beside the number, not first
+                                         discovered on the next page. --}}
+                                    <p class="text-sm @if (! $cheapest->refundable) font-medium text-amber-800 @else text-neutral-500 @endif">
+                                        {{ $cheapest->refundable
+                                            ? __('booking.free_until', ['hours' => $cheapest->cancellation_hours])
+                                            : __('booking.non_refundable') }}
+                                    </p>
+                                @endif
                                 @if ($stay['units'] > 1)
                                     <p class="text-sm text-neutral-500">{{ __('booking.rooms_count', ['count' => $stay['units']]) }}</p>
                                 @endif

@@ -163,3 +163,31 @@ it('is on the schedule, every ten minutes', function (): void {
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('*/10 * * * *');
 });
+
+it('reminds a guest once, however many times they gave up that evening', function (): void {
+    // The same person, three abandoned attempts on three stays.
+    $first = abandonedCheckout('anna@example.com', 120);
+
+    foreach ([11, 12] as $extraRoom) {
+        $type = RoomType::create(['code' => 'REC'.$extraRoom, 'base_occupancy' => 2, 'max_occupancy' => 2, 'default_rate' => 10000, 'total_units' => 1]);
+        $type->translations()->create(['locale' => 'en', 'slug' => 'rec'.$extraRoom, 'name' => 'Garden double']);
+        $checkIn = CarbonImmutable::today(config('doba.timezone'))->addDays(10);
+
+        foreach (range(0, 3) as $i) {
+            Availability::create(['room_type_id' => $type->id, 'date' => $checkIn->addDays($i)->toDateString(), 'allotment' => 1]);
+        }
+
+        $again = app(BookingService::class)->place($type, $checkIn, $checkIn->addDays(2),
+            ['email' => 'anna@example.com', 'first_name' => 'Anna', 'last_name' => 'K'], adults: 2);
+        $again = app(BookingService::class)->transition($again, BookingStatus::Cancelled, 'Hold expired');
+        $again->forceFill(['cancelled_at' => CarbonImmutable::now()->subMinutes(100)])->save();
+    }
+
+    $this->artisan('doba:recovery-mail')->assertSuccessful();
+
+    // One reminder, not one per attempt.
+    Mail::assertQueued(CheckoutReminder::class, 1);
+
+    expect(Booking::query()->whereNotNull('recovery_sent_at')->count())->toBe(3)
+        ->and($first->fresh()->recovery_sent_at)->not->toBeNull();
+});

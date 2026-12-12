@@ -798,4 +798,16 @@ return [
     'booking_no_show_done' => 'Als No-Show markiert.',
     'booking_no_show_early' => 'Eine Buchung kann vor dem Anreisetag kein No-Show sein.',
     'booking_door_released' => 'Das bisher zugewiesene Zimmer ist an den neuen Tagen durch einen anderen Aufenthalt belegt und wurde daher freigegeben – bitte an der Rezeption ein anderes zuweisen.',
+
+    // The bookings list.
+    'bookings' => 'Buchungen',
+    'bookings_intro' => 'Alle Buchungen, der jüngste Aufenthalt zuerst. Suche nach Buchungsnummer, Gastname oder E-Mail.',
+    'bookings_search' => 'Buchungsnummer, Name oder E-Mail',
+    'bookings_status' => 'Status',
+    'bookings_any_status' => 'Jeder Status',
+    'bookings_refund_owed' => 'Erstattung offen',
+    'bookings_show' => 'Anzeigen',
+    'bookings_reference' => 'Buchungsnummer',
+    'bookings_stay' => 'Aufenthalt',
+    'bookings_none' => 'Keine passenden Buchungen.',
 ];

@@ -39,6 +39,42 @@ class AdminBookingController extends Controller
 {
     public const SOURCES = ['phone', 'walk_in', 'email'];
 
+    /**
+     * Every booking, findable.
+     *
+     * The front desk shows a day; the guest book shows a person. A caller
+     * who says "I have a booking in March, reference HOT-2027-0042" was in
+     * neither: there was no way to type a reference and get a booking.
+     */
+    public function index(Request $request): View
+    {
+        $q = trim((string) (is_string($request->query('q')) ? $request->query('q') : ''));
+        $status = is_string($request->query('status')) ? (string) $request->query('status') : '';
+        $statuses = array_map(static fn (BookingStatus $s): string => $s->value, BookingStatus::cases());
+
+        $bookings = Booking::query()
+            ->with(['guest', 'rooms.roomType.translations'])
+            ->when($q !== '', function ($query) use ($q): void {
+                $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+
+                $query->where(fn ($w) => $w
+                    ->where('reference', 'like', $like)
+                    ->orWhereHas('guest', fn ($g) => $g
+                        ->where('email', 'like', $like)
+                        ->orWhere('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)));
+            })
+            ->when(in_array($status, $statuses, true), fn ($query) => $query->where('status', $status))
+            // The list nobody could make before: guests still owed money.
+            ->when($status === 'refund', fn ($query) => $query->where('refund_due', '>', 0))
+            ->orderByDesc('check_in')
+            ->orderByDesc('id')
+            ->paginate(30)
+            ->withQueryString();
+
+        return view('admin.bookings.index', compact('bookings', 'q', 'status', 'statuses'));
+    }
+
     public function create(Request $request): View
     {
         return view('admin.bookings.create', [

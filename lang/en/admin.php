@@ -799,4 +799,16 @@ return [
     'booking_no_show_done' => 'Marked as a no-show.',
     'booking_no_show_early' => 'A booking cannot be a no-show before its arrival day.',
     'booking_door_released' => 'The door it had is taken by another stay on the new dates, so it was unassigned — choose another on the front desk.',
+
+    // The bookings list.
+    'bookings' => 'Bookings',
+    'bookings_intro' => 'Every booking, newest stay first. Search by booking reference, guest name or email.',
+    'bookings_search' => 'Reference, name or email',
+    'bookings_status' => 'Status',
+    'bookings_any_status' => 'Any status',
+    'bookings_refund_owed' => 'Refund owed',
+    'bookings_show' => 'Show',
+    'bookings_reference' => 'Reference',
+    'bookings_stay' => 'Stay',
+    'bookings_none' => 'No bookings match.',
 ];

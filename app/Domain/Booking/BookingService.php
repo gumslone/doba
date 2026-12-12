@@ -25,6 +25,7 @@ use App\Support\Hotel\Clock;
 use App\Support\Webhooks\Webhooks;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -80,7 +81,7 @@ class BookingService
 
         $bookingLocale = $locale ?? app()->getLocale();
 
-        $booking = DB::transaction(function () use (
+        $place = fn (): Booking => DB::transaction(function () use (
             $roomType, $checkIn, $checkOut, $nights, $guestData,
             $adults, $children, $units, $sessionId, $bookingLocale, $ratePlan, $promoCode, $applyLoyalty
         ): Booking {
@@ -255,6 +256,23 @@ class BookingService
             return $booking;
         }, attempts: 3);
 
+        // References are a counter, and two guests booking different room
+        // types in the same instant hold different locks: both can be
+        // handed the same next number. The second insert is refused by the
+        // unique index — which was an error page for a guest who had done
+        // nothing wrong. Asked again, it simply gets the number after.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $booking = $place();
+
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 3 || ! str_contains(strtolower($e->getMessage()), 'reference')) {
+                    throw $e;
+                }
+            }
+        }
+
         app(Webhooks::class)->emit('booking.created', $this->webhookPayload($booking));
 
         return $booking;
@@ -298,6 +316,16 @@ class BookingService
                 ->active()
                 ->whereIn('id', array_keys($quantities))
                 ->get();
+
+            // Only what the checkout offered for this room: a posted id
+            // for an extra the hotel sells with another category (the
+            // suite's champagne, at the double's price) is not a booking.
+            $roomType = $booking->rooms()->with('roomType')->first()?->roomType;
+
+            if ($roomType !== null) {
+                $offered = $roomType->availableExtras()->pluck('id')->all();
+                $extras = $extras->filter(static fn (Extra $extra): bool => in_array($extra->id, $offered, true));
+            }
 
             foreach ($extras as $extra) {
                 $quantity = max(0, min((int) $quantities[$extra->id], $extra->max_quantity));

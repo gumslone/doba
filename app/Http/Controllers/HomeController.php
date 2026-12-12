@@ -32,11 +32,15 @@ class HomeController extends Controller
             return [];
         }
 
+        $locale = app()->getLocale();
+
+        // In the visitor's language where the hotel wrote one, in the
+        // hotel's first language where it did not.
         return array_values(array_filter(array_map(static fn ($usp): ?array => is_array($usp) && ($usp['title'] ?? '') !== ''
             ? [
                 'icon' => (string) ($usp['icon'] ?? 'check'),
-                'title' => (string) $usp['title'],
-                'subtitle' => (string) ($usp['subtitle'] ?? ''),
+                'title' => (string) (($usp['translations'][$locale]['title'] ?? '') ?: $usp['title']),
+                'subtitle' => (string) (($usp['translations'][$locale]['subtitle'] ?? '') ?: ($usp['subtitle'] ?? '')),
             ]
             : null, $usps)));
     }

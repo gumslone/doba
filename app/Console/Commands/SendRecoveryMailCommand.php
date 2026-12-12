@@ -88,6 +88,20 @@ class SendRecoveryMailCommand extends Command
                 continue;
             }
 
+            // One reminder per guest, not one per attempt. Somebody who
+            // tried three times in an evening has been asked once already.
+            $remindedLately = Booking::query()
+                ->where('guest_id', $guest->id)
+                ->where('id', '!=', $booking->id)
+                ->where('recovery_sent_at', '>=', $now->subDays(7))
+                ->exists();
+
+            if ($remindedLately) {
+                $booking->forceFill(['recovery_sent_at' => $now])->save();
+
+                continue;
+            }
+
             if (! $availability->isBookable($room->roomType, $booking->check_in, $booking->check_out, $booking->rooms->count(), $booking->adults, $booking->children)) {
                 continue;   // not stamped: a cancellation elsewhere may free it within the day
             }

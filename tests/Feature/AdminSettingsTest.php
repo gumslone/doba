@@ -25,7 +25,7 @@ function settingsPayload(array $overrides = []): array
             'policy.cancellation' => ['en' => 'Free until 48 h before arrival.'],
         ],
         'usps' => [
-            ['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => 'Mountain view'],
+            ['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => 'Mountain view', 'translations' => ['de' => ['title' => 'Alpen-Spa', 'subtitle' => 'Bergblick']]],
             ['icon' => 'x', 'title' => '', 'subtitle' => 'dropped because untitled'],
         ],
         'social' => ['instagram' => 'https://instagram.com/bergblick'],
@@ -70,7 +70,12 @@ it('saves plain, per-language and runtime settings in one go', function (): void
         ->and($hotel->get('seo.title'))->toBe('Bergblick — Seefeld');
 
     // USPs: the untitled row dropped, the icon kept.
-    expect($hotel->get('general.usps'))->toBe([['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => 'Mountain view']]);
+    expect($hotel->get('general.usps'))->toBe([['icon' => 'spa', 'title' => 'Alpine spa', 'subtitle' => 'Mountain view', 'translations' => ['de' => ['title' => 'Alpen-Spa', 'subtitle' => 'Bergblick']]]]);
+
+    // The strip under the booking bar speaks the visitor's language: a
+    // four-language site used to print it in whichever one it was typed in.
+    $this->get('/de')->assertOk()->assertSee('Alpen-Spa')->assertSee('Bergblick')->assertDontSee('Alpine spa');
+    $this->get('/en')->assertOk()->assertSee('Alpine spa');
 
     // The four runtime values landed in the (isolated) .env and in the
     // running config, upper-cased where currencies are.

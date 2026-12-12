@@ -692,8 +692,15 @@ class BookingController extends Controller
      */
     protected function stayFrom(Request $request): ?array
     {
-        $checkIn = $request->string('check_in')->toString();
-        $checkOut = $request->string('check_out')->toString();
+        // query() and a type check, not string(): a crawler's
+        // `check_in[]=…` is an array, and turning one into a string was an
+        // error page instead of an empty search.
+        $checkIn = $request->input('check_in');
+        $checkOut = $request->input('check_out');
+
+        if (! is_string($checkIn) || ! is_string($checkOut)) {
+            return null;
+        }
 
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkIn) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkOut)) {
             return null;
@@ -702,13 +709,19 @@ class BookingController extends Controller
         return [
             'check_in' => CarbonImmutable::parse($checkIn)->startOfDay(),
             'check_out' => CarbonImmutable::parse($checkOut)->startOfDay(),
-            'adults' => max(1, min(20, $request->integer('adults', 2))),
-            'children' => max(0, min(20, $request->integer('children'))),
+            'adults' => max(1, min(20, self::whole($request->input('adults'), 2))),
+            'children' => max(0, min(20, self::whole($request->input('children'), 0))),
             // A family wanting two rooms books once, not twice. Capped
             // low: a party needing six rooms is a group enquiry, not a
             // checkout form.
-            'units' => max(1, min(5, $request->integer('units', 1))),
+            'units' => max(1, min(5, self::whole($request->input('units'), 1))),
         ];
+    }
+
+    /** A whole number out of whatever a query string held. */
+    protected static function whole(mixed $value, int $default): int
+    {
+        return is_scalar($value) && is_numeric($value) ? (int) $value : $default;
     }
 
     /**

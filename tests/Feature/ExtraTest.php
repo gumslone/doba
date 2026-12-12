@@ -295,3 +295,26 @@ it('rejects a duplicate extra code regardless of case', function (): void {
 
     expect(Extra::count())->toBe(1);
 });
+
+it('does not sell an extra with a room it is not offered for', function (): void {
+    $champagne = makeExtra('CHAMPAGNE', 9000, 'stay');
+    $suite = RoomType::create(['code' => 'STE', 'base_occupancy' => 2, 'max_occupancy' => 2, 'total_units' => 1]);
+    $champagne->roomTypes()->attach($suite);   // the suite's, and only the suite's
+
+    $breakfast = makeExtra('BREAKFAST', 1800, 'person_night');
+
+    $checkIn = CarbonImmutable::today(config('doba.timezone'))->addDays(12);
+
+    foreach (range(0, 2) as $i) {
+        Availability::firstOrCreate(['room_type_id' => $this->roomType->id, 'date' => $checkIn->addDays($i)->toDateString()], ['allotment' => 2]);
+    }
+
+    $booking = app(BookingService::class)->place($this->roomType, $checkIn, $checkIn->addDays(2),
+        ['email' => 'x@example.com', 'first_name' => 'X', 'last_name' => 'Y'], adults: 2);
+
+    // The checkout never offered champagne with this room; a posted id
+    // for it used to be taken anyway.
+    $booking = app(BookingService::class)->addExtras($booking, [$champagne->id => 1, $breakfast->id => 1]);
+
+    expect($booking->extras()->with('extra')->get()->pluck('extra.code')->all())->toBe(['BREAKFAST']);
+});

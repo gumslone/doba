@@ -95,6 +95,9 @@ class AdminSettingsController extends Controller
             'usps.*.icon' => ['nullable', 'string', 'max:32', 'alpha_dash'],
             'usps.*.title' => ['nullable', 'string', 'max:80'],
             'usps.*.subtitle' => ['nullable', 'string', 'max:120'],
+            'usps.*.translations' => ['nullable', 'array'],
+            'usps.*.translations.*.title' => ['nullable', 'string', 'max:80'],
+            'usps.*.translations.*.subtitle' => ['nullable', 'string', 'max:120'],
             'env.timezone' => ['required', 'timezone'],
             'env.currency' => ['required', 'string', 'size:3', 'alpha'],
             'env.checkin_from' => ['required', 'date_format:H:i'],
@@ -136,12 +139,31 @@ class AdminSettingsController extends Controller
             }
         }
 
+        // The first language's text is the row itself, as it always was;
+        // the other languages sit beside it. A site in four languages used
+        // to print this strip in whichever one the hotelier typed it in.
+        $others = array_slice(Localization::locales(), 1);
+
         $usps = array_values(array_filter(
-            array_map(static fn (array $row): array => [
-                'icon' => (string) ($row['icon'] ?? 'check'),
-                'title' => trim((string) ($row['title'] ?? '')),
-                'subtitle' => trim((string) ($row['subtitle'] ?? '')),
-            ], $validated['usps'] ?? []),
+            array_map(static function (array $row) use ($others): array {
+                $translations = [];
+
+                foreach ($others as $locale) {
+                    $title = trim((string) ($row['translations'][$locale]['title'] ?? ''));
+                    $subtitle = trim((string) ($row['translations'][$locale]['subtitle'] ?? ''));
+
+                    if ($title !== '' || $subtitle !== '') {
+                        $translations[$locale] = ['title' => $title, 'subtitle' => $subtitle];
+                    }
+                }
+
+                return array_filter([
+                    'icon' => (string) ($row['icon'] ?? 'check'),
+                    'title' => trim((string) ($row['title'] ?? '')),
+                    'subtitle' => trim((string) ($row['subtitle'] ?? '')),
+                    'translations' => $translations,
+                ], static fn ($value): bool => $value !== []);
+            }, $validated['usps'] ?? []),
             static fn (array $row): bool => $row['title'] !== '',
         ));
 

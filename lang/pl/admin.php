@@ -798,4 +798,16 @@ return [
     'booking_no_show_done' => 'Oznaczono jako niedojazd.',
     'booking_no_show_early' => 'Rezerwacja nie może być niedojazdem przed dniem przyjazdu.',
     'booking_door_released' => 'Przypisany pokój jest w nowych terminach zajęty przez inny pobyt, więc przypisanie zostało usunięte — wybierz inny w recepcji.',
+
+    // The bookings list.
+    'bookings' => 'Rezerwacje',
+    'bookings_intro' => 'Wszystkie rezerwacje, od najnowszego pobytu. Szukaj po numerze rezerwacji, nazwisku gościa lub e-mailu.',
+    'bookings_search' => 'Numer, nazwisko lub e-mail',
+    'bookings_status' => 'Status',
+    'bookings_any_status' => 'Dowolny status',
+    'bookings_refund_owed' => 'Zwrot do wykonania',
+    'bookings_show' => 'Pokaż',
+    'bookings_reference' => 'Numer rezerwacji',
+    'bookings_stay' => 'Pobyt',
+    'bookings_none' => 'Brak pasujących rezerwacji.',
 ];

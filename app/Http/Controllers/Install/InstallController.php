@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -57,7 +58,10 @@ class InstallController extends Controller
             return view('install.repair', [
                 'hasLock' => $this->installer->hasLock(),
                 'hasRecord' => $this->installer->hasRecord(),
-                'lockPath' => $this->installer->lockPath(),
+                // Relative to the install: this page is public while the
+                // install is in this state, and the server's directory
+                // layout is nobody else's business.
+                'lockPath' => Str::after($this->installer->lockPath(), rtrim(base_path(), '/').'/'),
             ]);
         }
 

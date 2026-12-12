@@ -276,3 +276,25 @@ it('re-adds up per-night extras, replaces the invoice and frees a door somebody 
         ->and($invoices[2]->gross_total)->toBe($booking->total)
         ->and($booking->invoice->id)->toBe($invoices[2]->id);
 });
+
+it('finds a booking by its reference, the guest\'s name or their email', function (): void {
+    $anna = movedStay(5, 2, 'anna.kowalska@example.com');
+    $other = movedStay(9, 2, 'someone.else@example.com');
+
+    $list = fn (array $query) => $this->actingAs($this->admin)->get('/admin/bookings?'.http_build_query($query))->assertOk();
+
+    // A caller reads out their reference: there used to be nowhere to type it.
+    $list(['q' => $anna->reference])->assertSee($anna->reference)->assertDontSee($other->reference);
+    $list(['q' => 'kowalska'])->assertSee($anna->reference)->assertDontSee($other->reference);
+    $list(['q' => 'Moved'])->assertSee($anna->reference)->assertSee($other->reference);
+    $list(['q' => '100%_'])->assertSee(__('admin.bookings_none'));
+
+    // And the list nobody could make: guests the hotel still owes.
+    $other->forceFill(['status' => 'cancelled', 'refund_due' => 20000])->save();
+
+    $list(['status' => 'refund'])->assertSee($other->reference)->assertDontSee($anna->reference);
+    $list(['status' => 'confirmed'])->assertSee($anna->reference)->assertDontSee($other->reference);
+
+    auth()->logout();
+    $this->get('/admin/bookings')->assertRedirect('/admin/login');
+});

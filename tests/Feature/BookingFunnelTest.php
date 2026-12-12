@@ -455,3 +455,26 @@ it('adds the extra person as a flat sum, whatever the rate plan took off the roo
     // 10% off the 100.00 room, then 30.00 for the third adult: 120.00 a night.
     expect($offers[0]['total'])->toBe(2 * (9000 + 3000));
 });
+
+it('answers a nonsense query string with an empty search, not an error page', function (string $query): void {
+    $this->get('/en/booking/search?'.$query)->assertOk();
+    $this->get('/en/booking/checkout?'.$query)->assertRedirect();
+})->with([
+    'arrays where strings belong' => ['check_in[]=1&check_out[]=2&adults[]=3'],
+    'nested arrays' => ['check_in[a][b]=x&units[]=9&children[]=1'],
+]);
+
+it('says which rate the headline price is, and whether it can be cancelled', function (): void {
+    $flex = RatePlan::create(['code' => 'FLEX', 'adjustment_type' => 'percent', 'adjustment_value' => 0, 'refundable' => true, 'cancellation_hours' => 48, 'is_active' => true]);
+    $flex->translations()->create(['locale' => 'en', 'name' => 'Flexible']);
+    $saver = RatePlan::create(['code' => 'SAVER', 'adjustment_type' => 'percent', 'adjustment_value' => -1000, 'refundable' => false, 'is_active' => true]);
+    $saver->translations()->create(['locale' => 'en', 'name' => 'Saver']);
+
+    // The number on the search page is the cheapest rate, and the cheapest
+    // rate is the one that cannot be cancelled. It used to say neither.
+    $this->get('/en/booking/search?'.http_build_query(stayQuery($this->checkIn)))
+        ->assertOk()
+        ->assertSee('€180')
+        ->assertSee(__('booking.non_refundable'))
+        ->assertSee(__('common.from'));
+});
