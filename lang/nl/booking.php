@@ -49,6 +49,9 @@ return [
     'hold_notice' => 'Wij houden deze kamer voor u vrij tot :time.',
     'pay_now' => 'Nu betalen',
     'pay_redirect' => 'Doorgaan naar betaling',
+    'pay_now' => 'Nu betalen',
+    'pay_needs_script' => 'Betalen met een kaart vereist JavaScript. Schakel het in of neem contact op met het hotel om op een andere manier te betalen.',
+    'pay_unavailable' => 'Online betalen is op dit moment niet beschikbaar. Neem contact op met het hotel.',
     'pay_manual' => 'Online betalen is niet nodig. Uw boeking is bevestigd.',
 
     'confirmed_heading' => 'Dank u — uw boeking is bevestigd.',

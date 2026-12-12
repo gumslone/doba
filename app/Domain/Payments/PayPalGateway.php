@@ -22,7 +22,7 @@ use RuntimeException;
  *    requires calling verify-webhook-signature. That call IS the
  *    verification — skipping it accepts anonymous booking confirmations.
  */
-class PayPalGateway implements PaymentGateway
+class PayPalGateway implements CapturesOnReturn, PaymentGateway
 {
     public function name(): string
     {
@@ -43,6 +43,15 @@ class PayPalGateway implements PaymentGateway
                         'value' => self::toDecimal($amount),
                     ],
                 ]],
+                // Where PayPal sends the guest once they have approved (or
+                // backed out). Without it there is no way back, and the
+                // approved order is never captured.
+                'application_context' => [
+                    'return_url' => ReturnUrl::for($booking),
+                    'cancel_url' => ReturnUrl::for($booking),
+                    'user_action' => 'PAY_NOW',
+                    'shipping_preference' => 'NO_SHIPPING',
+                ],
             ])
             ->throw()
             ->json();
@@ -91,10 +100,53 @@ class PayPalGateway implements PaymentGateway
         };
     }
 
+    /**
+     * Take the money for an order the guest has approved.
+     *
+     * An order with intent CAPTURE is only an approval until this call:
+     * PayPal charges nothing and sends no PAYMENT.CAPTURE.COMPLETED until
+     * the merchant captures. The response is PayPal's own authenticated
+     * answer, so it is as good as the webhook that follows — which then
+     * finds the payment already recorded and does nothing.
+     */
+    public function captureOnReturn(Payment $payment): WebhookEvent
+    {
+        $response = $this->client()
+            ->withHeaders(['PayPal-Request-Id' => 'capture-'.$payment->idempotency_key])
+            ->withBody('{}', 'application/json')
+            ->post($this->base()."/v2/checkout/orders/{$payment->gateway_payment_id}/capture");
+
+        if ($response->failed()) {
+            // Not approved yet (the guest pressed "cancel and return"), or
+            // captured already by an earlier visit: neither is an error.
+            return WebhookEvent::ignored();
+        }
+
+        $capture = $response->json('purchase_units.0.payments.captures.0');
+
+        if (! is_array($capture) || ($capture['status'] ?? null) !== 'COMPLETED') {
+            // PENDING (an eCheck, a review): the webhook reports the end.
+            return WebhookEvent::ignored();
+        }
+
+        return new WebhookEvent(
+            WebhookEvent::SUCCEEDED,
+            gatewayPaymentId: (string) $payment->gateway_payment_id,
+            amount: self::toMinor($capture['amount']['value'] ?? '0'),
+            currency: (string) ($capture['amount']['currency_code'] ?? ''),
+            raw: ['capture_id' => (string) ($capture['id'] ?? ''), 'capture' => $capture],
+        );
+    }
+
     public function refund(Payment $payment, ?int $amount = null): void
     {
-        $captureId = $payment->payload['capture_id']
-            ?? $payment->payload['resource']['id']
+        // The capture, wherever its id arrived from: our own capture call,
+        // or the PAYMENT.CAPTURE.COMPLETED webhook (stored under 'webhook').
+        // It used to look in two places neither of which was ever written,
+        // so every PayPal refund failed.
+        $captureId = $payment->payload['webhook']['capture_id']
+            ?? $payment->payload['capture_id']
+            ?? $payment->payload['webhook']['resource']['id']
             ?? null;
 
         if ($captureId === null) {

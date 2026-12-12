@@ -49,6 +49,9 @@ return [
     'hold_notice' => 'Trzymamy ten pokój dla Ciebie do :time.',
     'pay_now' => 'Zapłać teraz',
     'pay_redirect' => 'Przejdź do płatności',
+    'pay_now' => 'Zapłać teraz',
+    'pay_needs_script' => 'Płatność kartą wymaga JavaScriptu. Prosimy go włączyć albo skontaktować się z hotelem, aby zapłacić w inny sposób.',
+    'pay_unavailable' => 'Płatność online jest w tej chwili niedostępna. Prosimy o kontakt z hotelem.',
     'pay_manual' => 'Płatność online nie jest wymagana. Rezerwacja jest potwierdzona, odezwiemy się do Ciebie.',
 
     'confirmed_heading' => 'Dziękujemy — Twoja rezerwacja jest potwierdzona.',

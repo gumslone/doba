@@ -45,7 +45,8 @@ class LiqPayGateway implements PaymentGateway
             'description' => 'Booking '.$booking->reference,
             'order_id' => $idempotencyKey,
             'server_url' => url('/webhooks/liqpay'),
-            'result_url' => url('/'),
+            // Back to the guest's own booking, not the home page.
+            'result_url' => ReturnUrl::for($booking),
             'language' => in_array($booking->locale, ['uk', 'en'], true) ? $booking->locale : 'en',
         ];
 

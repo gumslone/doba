@@ -687,11 +687,30 @@ class BookingService
         }
 
         if ($booking->status === BookingStatus::Confirmed) {
-            // The invoice is issued first so the mail can carry it.
-            app(InvoiceBuilder::class)->issue($booking);
+            $this->afterConfirmation($booking, $userId);
+        }
 
+        return $booking;
+    }
+
+    /**
+     * The invoice and the mails that follow a confirmation. After the
+     * commit, and each on its own feet: an invoice that cannot be issued
+     * must not cost the guest their confirmation mail, and neither may
+     * undo a stay that is already confirmed and paid.
+     */
+    protected function afterConfirmation(Booking $booking, ?int $userId): void
+    {
+        try {
+            // First, so the mail can carry it.
+            app(InvoiceBuilder::class)->issue($booking);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        try {
             if ($booking->guest?->isMailable()) {
-                Mail::to($booking->guest->email)->queue(new BookingConfirmed($booking));
+                Mail::to($booking->guest->email)->queue(new BookingConfirmed($booking->fresh() ?? $booking));
             }
 
             // The hotel hears about a booking it did not take itself. A
@@ -700,7 +719,84 @@ class BookingService
             if ($userId === null) {
                 BookingNotice::notify($booking, BookingNotice::BOOKED);
             }
+        } catch (Throwable $e) {
+            report($e);
         }
+    }
+
+    /** The reason the release job writes; reinstate() acts only on it. */
+    public const HOLD_EXPIRED = 'Hold expired';
+
+    /**
+     * Bring back a booking that was released as unpaid — because the
+     * payment has now arrived (§6, §8).
+     *
+     * The one way out of Cancelled, and deliberately not a transition:
+     * the state machine has no such arrow because nothing else may take
+     * it. A guest's bank holds them on its 3-D Secure page for longer
+     * than the hold lasts; the release job cancels the booking; a minute
+     * later the money lands. If every night is still free the stay is
+     * simply theirs. If not, NoAvailabilityException tells the caller to
+     * refund — never to confirm into a full house.
+     *
+     * @throws NoAvailabilityException when any night has been sold since
+     */
+    public function reinstate(Booking $booking, string $reason): Booking
+    {
+        $booking = DB::transaction(function () use ($booking, $reason): Booking {
+            /** @var Booking $booking */
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            if ($booking->status !== BookingStatus::Cancelled
+                || $booking->confirmed_at !== null
+                || $booking->cancellation_reason !== self::HOLD_EXPIRED) {
+                throw new InvalidArgumentException("Booking {$booking->reference} was not released as unpaid and cannot be reinstated.");
+            }
+
+            $nights = $booking->holds()->get()->groupBy(static fn (BookingHold $hold): string => $hold->date->toDateString());
+
+            foreach ($nights as $date => $holds) {
+                /** @var Availability|null $row */
+                $row = Availability::query()
+                    ->where('room_type_id', $holds->first()->room_type_id)
+                    ->where('date', $date)
+                    ->lockForUpdate()
+                    ->first();
+
+                $units = (int) $holds->sum('units');
+
+                if ($row === null || $row->closed || $row->unitsLeft() < $units) {
+                    throw new NoAvailabilityException((string) $date);
+                }
+
+                $row->update(['booked' => $row->booked + $units]);
+            }
+
+            $booking->forceFill([
+                'status' => BookingStatus::Confirmed,
+                'confirmed_at' => now(),
+                'cancelled_at' => null,
+                'cancellation_reason' => null,
+                'refund_due' => 0,
+                'balance_due' => max(0, $booking->total - $booking->paid_amount),
+            ])->save();
+
+            // The promo code's use was handed back when the hold lapsed.
+            $redemption = $booking->redemption()->whereNotNull('released_at')->first();
+
+            if ($redemption !== null) {
+                $redemption->forceFill(['released_at' => null])->save();
+                $redemption->promoCode?->increment('usage_count');
+            }
+
+            $this->recordHistory($booking, BookingStatus::Cancelled, BookingStatus::Confirmed, $reason);
+
+            return $booking;
+        }, attempts: 3);
+
+        app(Webhooks::class)->emit('booking.updated', $this->webhookPayload($booking));
+
+        $this->afterConfirmation($booking, null);
 
         return $booking;
     }

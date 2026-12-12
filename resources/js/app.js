@@ -1,6 +1,7 @@
 import 'trix';
 import initCalendars from './calendar';
 import initCheckout from './checkout';
+import initPay from './pay';
 import initBehaviours from './behaviours';
 import initDisclosures from './disclosures';
 import initGrid from './grid';
@@ -20,6 +21,7 @@ const boot = () => {
     initBehaviours();
     initCalendars();
     initCheckout();
+    initPay();
     initDisclosures();
     initGrid();
     initStylePresets();

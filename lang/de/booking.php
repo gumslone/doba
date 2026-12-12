@@ -49,6 +49,9 @@ return [
     'hold_notice' => 'Wir halten dieses Zimmer bis :time für Sie frei.',
     'pay_now' => 'Jetzt bezahlen',
     'pay_redirect' => 'Weiter zur Zahlung',
+    'pay_now' => 'Jetzt bezahlen',
+    'pay_needs_script' => 'Für die Kartenzahlung wird JavaScript benötigt. Bitte aktivieren Sie es oder wenden Sie sich an das Hotel, um anders zu bezahlen.',
+    'pay_unavailable' => 'Die Online-Zahlung ist derzeit nicht verfügbar. Bitte wenden Sie sich an das Hotel.',
     'pay_manual' => 'Eine Onlinezahlung ist nicht nötig. Ihre Buchung ist bestätigt, wir melden uns.',
 
     'confirmed_heading' => 'Vielen Dank — Ihre Buchung ist bestätigt.',

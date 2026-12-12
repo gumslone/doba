@@ -1044,6 +1044,23 @@ https://<your-domain>/webhooks/liqpay
 https://<your-domain>/webhooks/coinbase
 ```
 
+**Try it in the provider's sandbox before you take a real booking.** The
+gateways are exercised in the test suite against recorded and faked
+provider responses, not against the providers themselves, and no hotel has
+run them in production yet. Use Stripe test keys, a PayPal sandbox account
+or LiqPay's sandbox mode, make a booking, pay, refund it from the booking
+page in the admin, and only then switch to live keys. Until then `manual`
+— pay on arrival or by transfer, recorded at the desk — is the path that
+has been walked end to end.
+
+How a payment is finished: Stripe shows its card form on the pay page;
+PayPal, LiqPay and Coinbase send the guest to the provider and back to
+their booking. A PayPal order is captured when the guest returns. A booking
+is confirmed by the provider's signed word (a webhook, or PayPal's answer to
+the capture), never by the guest's browser arriving somewhere. If the
+payment lands after the hold has expired, the room is given back when it is
+still free, and the payment is refunded when it is not.
+
 ## Architecture
 
 One shared codebase, **one install per hotel** — its own domain, `.env`,

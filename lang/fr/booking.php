@@ -49,6 +49,9 @@ return [
     'hold_notice' => 'Nous gardons cette chambre pour vous jusqu’à :time.',
     'pay_now' => 'Payer maintenant',
     'pay_redirect' => 'Continuer vers le paiement',
+    'pay_now' => 'Payer maintenant',
+    'pay_needs_script' => 'Le paiement par carte nécessite JavaScript. Veuillez l’activer ou contacter l’hôtel pour régler autrement.',
+    'pay_unavailable' => 'Le paiement en ligne n’est pas disponible pour le moment. Veuillez contacter l’hôtel.',
     'pay_manual' => 'Aucun paiement en ligne n’est nécessaire. Votre réservation est confirmée.',
 
     'confirmed_heading' => 'Merci — votre réservation est confirmée.',

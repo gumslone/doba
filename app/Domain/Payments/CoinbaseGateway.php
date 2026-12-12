@@ -45,6 +45,8 @@ class CoinbaseGateway implements PaymentGateway
                     'currency' => $booking->currency,
                 ],
                 'metadata' => ['booking_reference' => $booking->reference],
+                'redirect_url' => ReturnUrl::for($booking),
+                'cancel_url' => ReturnUrl::for($booking),
             ])
             ->throw()
             ->json('data');

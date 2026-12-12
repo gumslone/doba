@@ -8,6 +8,8 @@ use App\Domain\Booking\BookingService;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ReleaseExpiredHoldsCommand extends Command
 {
@@ -31,12 +33,38 @@ class ReleaseExpiredHoldsCommand extends Command
                 ->where('expires_at', '<=', now()))
             ->get();
 
-        foreach ($expired as $booking) {
-            $bookings->transition($booking, BookingStatus::Cancelled, 'Hold expired');
+        $released = 0;
+
+        foreach ($expired as $candidate) {
+            try {
+                // Asked again under the row lock. The list above is a
+                // moment old: a payment webhook may have confirmed this
+                // booking since, and "confirmed → cancelled" is a legal
+                // transition — the job used to cancel a stay that had
+                // just been paid for, and credit-note its invoice.
+                $released += (int) DB::transaction(function () use ($candidate, $bookings): bool {
+                    /** @var Booking|null $booking */
+                    $booking = Booking::query()->lockForUpdate()->find($candidate->id);
+
+                    if ($booking === null
+                        || $booking->status !== BookingStatus::Pending
+                        || ! $booking->holds()->whereNull('released_at')->where('expires_at', '<=', now())->exists()) {
+                        return false;
+                    }
+
+                    $bookings->transition($booking, BookingStatus::Cancelled, BookingService::HOLD_EXPIRED);
+
+                    return true;
+                });
+            } catch (Throwable $e) {
+                // One booking that cannot be released must not keep every
+                // other room held for ever.
+                report($e);
+            }
         }
 
-        if ($expired->isNotEmpty()) {
-            $this->info("Released {$expired->count()} expired holds.");
+        if ($released > 0) {
+            $this->info("Released {$released} expired holds.");
         }
 
         return self::SUCCESS;

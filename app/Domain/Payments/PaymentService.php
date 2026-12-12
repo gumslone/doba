@@ -10,6 +10,8 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Support\Alerts\Alerts;
+use App\Support\Money;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,7 +39,7 @@ class PaymentService
      * this is the moment the hold clock matters, so callers create the
      * intent as the guest reaches payment, not when the summary renders.
      */
-    public function initiate(PaymentGateway $gateway, Booking $booking): Payment
+    public function initiate(PaymentGateway $gateway, Booking $booking): ?Payment
     {
         if ($booking->status !== BookingStatus::Pending) {
             throw new InvalidArgumentException(
@@ -46,6 +48,16 @@ class PaymentService
         }
 
         $amount = $booking->deposit_due;
+
+        if ($amount < 1 && ! $gateway instanceof ManualGateway) {
+            // A code worth the whole stay, or a hotel that takes no
+            // deposit: there is nothing to charge, and a provider asked
+            // for a payment of zero refuses — which used to end the
+            // booking in an error page after the room was already held.
+            $this->bookings->transition($booking, BookingStatus::Confirmed, 'Nothing to pay at booking');
+
+            return null;
+        }
 
         // Derived from the booking (§8): the same booking re-initiating
         // reuses one idempotency key end to end, so neither our payments
@@ -64,7 +76,7 @@ class PaymentService
                 'status' => PaymentStatus::Pending,
                 'amount' => $amount,
                 'currency' => $booking->currency,
-                'payload' => $gatewayPayment->raw,
+                'payload' => self::payloadFor($gatewayPayment),
             ]
         );
 
@@ -121,9 +133,55 @@ class PaymentService
                 'status' => PaymentStatus::Pending,
                 'amount' => $amount,
                 'currency' => $booking->currency,
-                'payload' => $gatewayPayment->raw,
+                'payload' => self::payloadFor($gatewayPayment),
             ]
         );
+    }
+
+    /**
+     * What is stored with a payment so the pay page can finish it.
+     *
+     * The provider's response, plus the two things the page actually
+     * needs under names that do not depend on the provider: where to send
+     * the guest, and Stripe's client secret. The page used to dig for the
+     * link inside each provider's own response — and found it for none of
+     * them, so the guest was shown an empty card form instead.
+     *
+     * @return array<string,mixed>
+     */
+    protected static function payloadFor(GatewayPayment $gatewayPayment): array
+    {
+        return array_filter([
+            'approval_url' => $gatewayPayment->approvalUrl,
+            'client_secret' => $gatewayPayment->clientSecret,
+        ], static fn ($value): bool => $value !== null && $value !== '') + $gatewayPayment->raw;
+    }
+
+    /**
+     * The guest is back from the provider's page (§8).
+     *
+     * For a gateway that only authorises there, this is where the money
+     * is taken — and the provider's authenticated answer is handled
+     * exactly as a webhook would be. Arriving here proves nothing by
+     * itself: no capture, no credit.
+     */
+    public function completeReturn(Payment $payment): void
+    {
+        if ($payment->status !== PaymentStatus::Pending) {
+            return;
+        }
+
+        $gateway = GatewayRegistry::make($payment->gateway);
+
+        if (! $gateway instanceof CapturesOnReturn) {
+            return;
+        }
+
+        $event = $gateway->captureOnReturn($payment);
+
+        if ($event->type === WebhookEvent::SUCCEEDED) {
+            $this->handleSucceeded($gateway, $payment, $event);
+        }
     }
 
     /**
@@ -181,15 +239,15 @@ class PaymentService
         }
 
         // Idempotency on the gateway payment id (§8): a redelivered
-        // success event finds the row already paid and does nothing.
-        $fresh = DB::transaction(function () use ($payment, $event): ?Payment {
+        // success event finds the row already paid and credits nothing.
+        $credited = DB::transaction(function () use ($payment, $event): bool {
             /** @var Payment $locked */
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             // Partly refunded is paid: a redelivered success must not put
             // the row back to "paid" and credit the whole amount again.
             if (in_array($locked->status, [PaymentStatus::Paid, PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded], true)) {
-                return null;
+                return false;
             }
 
             $locked->update([
@@ -198,69 +256,118 @@ class PaymentService
                 'payload' => array_merge($locked->payload ?? [], ['webhook' => $event->raw]),
             ]);
 
-            $locked->booking->increment('paid_amount', $locked->amount);
-            $locked->booking->decrement('balance_due', $locked->amount);
+            /** @var Booking $booking */
+            $booking = Booking::query()->lockForUpdate()->findOrFail($locked->booking_id);
 
-            return $locked;
+            $booking->forceFill([
+                'paid_amount' => $booking->paid_amount + $locked->amount,
+                // Never below zero: a cancelled stay owes nothing, and
+                // money that still arrives for it is a refund to make,
+                // not a negative balance.
+                'balance_due' => max(0, $booking->balance_due - $locked->amount),
+            ])->save();
+
+            return true;
         });
 
-        if ($fresh === null) {
-            return; // duplicate delivery
+        $fresh = $payment->fresh() ?? $payment;
+        $booking = $fresh->booking()->firstOrFail();
+
+        if ($credited) {
+            // Declared in WebhookEndpoint::EVENTS since the webhooks slice,
+            // emitted since this one. A channel manager reconciling money
+            // needs the event, not a poll.
+            app(Webhooks::class)->emit('payment.succeeded', $this->paymentPayload($fresh, $booking));
+        } elseif ($fresh->status !== PaymentStatus::Paid) {
+            return; // refunded since: a late duplicate has nothing to finish
         }
 
-        $booking = $fresh->booking()->first();
+        // From here on the same whether this is the first delivery or a
+        // retry. It used to stop at "already paid" — so a crash between
+        // crediting the money and confirming the stay left a paid booking
+        // pending for ever, and then released its room as unpaid.
+        $this->settleBookingFor($gateway, $fresh, $booking);
+    }
 
-        // Declared in WebhookEndpoint::EVENTS since the webhooks slice,
-        // emitted since this one. A channel manager reconciling money
-        // needs the event, not a poll.
-        app(Webhooks::class)->emit('payment.succeeded', $this->paymentPayload($fresh, $booking));
-
-        if ($booking->status !== BookingStatus::Pending) {
-            return; // already confirmed by an earlier delivery or by staff
-        }
-
-        try {
-            // Re-acquires inventory under lock — never trusts that the
-            // hold survived the 3-D Secure round trip (§6, §8).
-            $this->bookings->transition($booking, BookingStatus::Confirmed, 'Payment received');
-        } catch (NoAvailabilityException) {
-            // Money taken, room gone: never confirm — that would
-            // manufacture the overbooking this architecture exists to
-            // prevent. Refund in full and release the booking.
+    /**
+     * Money has arrived; make the booking say so, or give the money back.
+     */
+    protected function settleBookingFor(PaymentGateway $gateway, Payment $payment, Booking $booking): void
+    {
+        if ($booking->status === BookingStatus::Pending) {
             try {
-                $gateway->refund($fresh);
-
-                $fresh->update([
-                    'status' => PaymentStatus::Refunded,
-                    'refunded_at' => now(),
-                ]);
-
-                $booking->decrement('paid_amount', $fresh->amount);
-                $booking->increment('balance_due', $fresh->amount);
-
-                $reason = 'Payment arrived after the room was resold; automatically refunded';
-
-                Log::critical('Late payment refunded — room resold before webhook.', [
-                    'booking' => $booking->reference,
-                    'payment' => $fresh->id,
-                ]);
-            } catch (\Throwable $refundError) {
-                // Some rails cannot refund via API (crypto). The booking is
-                // still released — a phantom confirmation is the one
-                // unacceptable outcome — and the money is flagged for a
-                // human, loudly. Payment stays 'paid' so the liability is
-                // visible until staff settle it.
-                $reason = 'Payment arrived after the room was resold; MANUAL REFUND REQUIRED';
-
-                Log::critical('Late payment needs a MANUAL refund — gateway cannot refund via API.', [
-                    'booking' => $booking->reference,
-                    'payment' => $fresh->id,
-                    'gateway' => $gateway->name(),
-                    'error' => $refundError->getMessage(),
-                ]);
+                // Re-acquires inventory under lock — never trusts that the
+                // hold survived the 3-D Secure round trip (§6, §8).
+                $this->bookings->transition($booking, BookingStatus::Confirmed, 'Payment received');
+            } catch (NoAvailabilityException) {
+                $this->returnLatePayment($gateway, $payment, $booking, cancel: true);
             }
 
-            $this->bookings->transition($booking, BookingStatus::Cancelled, $reason);
+            return;
+        }
+
+        if ($booking->status !== BookingStatus::Cancelled || $payment->type === 'balance') {
+            return; // confirmed already (an earlier delivery, or staff), or a balance on a live stay
+        }
+
+        // Cancelled, and now paid. The usual way here: the bank's 3-D
+        // Secure page took longer than the hold, the release job cancelled
+        // the booking as unpaid a minute before the money landed. That
+        // used to be the end of it — a paid payment on a cancelled
+        // booking, no room, no refund, and nobody told.
+        if ($booking->confirmed_at === null && $booking->cancellation_reason === BookingService::HOLD_EXPIRED) {
+            try {
+                $this->bookings->reinstate($booking, 'Payment received after the hold had expired');
+
+                return;
+            } catch (NoAvailabilityException) {
+                // The room really has gone to somebody else.
+            }
+        }
+
+        $this->returnLatePayment($gateway, $payment, $booking, cancel: false);
+    }
+
+    /**
+     * Money taken, room gone: never confirm — that would manufacture the
+     * overbooking this architecture exists to prevent. Refund in full,
+     * and where the rail cannot refund (crypto), say so to a human.
+     */
+    protected function returnLatePayment(PaymentGateway $gateway, Payment $payment, Booking $booking, bool $cancel): void
+    {
+        try {
+            $this->refund($gateway, $payment);
+
+            $reason = 'Payment arrived after the room was gone; automatically refunded';
+
+            Log::critical('Late payment refunded — the room was no longer free.', [
+                'booking' => $booking->reference,
+                'payment' => $payment->id,
+            ]);
+        } catch (\Throwable $refundError) {
+            // The payment stays 'paid' and the booking carries the debt,
+            // so the liability is visible until staff settle it.
+            $reason = 'Payment arrived after the room was gone; MANUAL REFUND REQUIRED';
+
+            $booking->refresh();
+            $booking->forceFill(['refund_due' => max($booking->paid_amount, $payment->amount)])->save();
+
+            Log::critical('Late payment needs a MANUAL refund — gateway could not refund.', [
+                'booking' => $booking->reference,
+                'payment' => $payment->id,
+                'gateway' => $gateway->name(),
+                'error' => $refundError->getMessage(),
+            ]);
+
+            app(Alerts::class)->send('A payment needs refunding by hand: '.$booking->reference, [
+                'A payment of '.Money::format($payment->amount, $payment->currency).' arrived for booking '.$booking->reference.' after its room had been released, and the room is no longer free.',
+                'The automatic refund failed: '.$refundError->getMessage(),
+                'Refund it from the booking page, or in your payment provider\'s dashboard.',
+            ]);
+        }
+
+        if ($cancel) {
+            $this->bookings->transition($booking->fresh() ?? $booking, BookingStatus::Cancelled, $reason);
         }
     }
 

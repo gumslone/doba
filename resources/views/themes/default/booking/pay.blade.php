@@ -38,10 +38,15 @@
                      card data ever reaches this server (SAQ-A, §8). The
                      element mounts from resources/js when the publishable
                      key is configured. --}}
-                <div id="payment-element"
-                     data-client-secret="{{ $payment?->payload['client_secret'] ?? '' }}"
-                     data-publishable-key="{{ config('services.stripe.key') }}"
-                     data-return-url="{{ \App\Support\Routing\Localization::route('booking.confirmation', ['reference' => $booking->reference, 'token' => $booking->manage_token]) }}"></div>
+                <form data-stripe-form data-unavailable="{{ __('booking.pay_unavailable') }}" class="space-y-4">
+                    <div id="payment-element"
+                         data-client-secret="{{ $payment?->payload['client_secret'] ?? '' }}"
+                         data-publishable-key="{{ config('services.stripe.key') }}"
+                         data-return-url="{{ \App\Support\Routing\Localization::route('booking.confirmation', ['reference' => $booking->reference, 'token' => $booking->manage_token]) }}"></div>
+                    <p data-stripe-error class="text-sm text-red-700" role="alert" hidden></p>
+                    <button type="submit" class="btn-primary rounded px-6 py-3 text-lg" disabled>{{ __('booking.pay_now') }}</button>
+                    <noscript><p class="text-sm text-red-700">{{ __('booking.pay_needs_script') }}</p></noscript>
+                </form>
 
                 <p class="mt-4 text-sm text-neutral-500">
                     {{ __('booking.deposit') }}: <strong>{{ Money::format($booking->deposit_due) }}</strong>

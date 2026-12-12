@@ -49,6 +49,9 @@ return [
     'hold_notice' => 'We are holding this room for you until :time.',
     'pay_now' => 'Pay now',
     'pay_redirect' => 'Continue to payment',
+    'pay_now' => 'Pay now',
+    'pay_needs_script' => 'Paying by card needs JavaScript. Please switch it on, or contact the hotel to pay another way.',
+    'pay_unavailable' => 'Online payment is not available right now. Please contact the hotel.',
     'pay_manual' => 'No online payment is needed. Your booking is confirmed and we will be in touch.',
 
     'confirmed_heading' => 'Thank you — your booking is confirmed.',

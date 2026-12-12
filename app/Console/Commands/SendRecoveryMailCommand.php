@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domain\Availability\AvailabilityService;
+use App\Domain\Booking\BookingService;
 use App\Enums\BookingStatus;
 use App\Mail\CheckoutReminder;
 use App\Models\Booking;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\Mail;
 class SendRecoveryMailCommand extends Command
 {
     /** The reason ReleaseExpiredHoldsCommand writes; the only kind of cancellation this follows up. */
-    public const EXPIRED = 'Hold expired';
+    public const EXPIRED = BookingService::HOLD_EXPIRED;
 
     protected $signature = 'doba:recovery-mail {--dry-run : Say who would be mailed, and mail nobody}';
 

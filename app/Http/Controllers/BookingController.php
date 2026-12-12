@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 /**
  * The guest funnel: search → checkout → hold → pay → confirmation.
@@ -305,7 +306,7 @@ class BookingController extends Controller
             'gateway' => GatewayRegistry::default()->name(),
             // Where the guest continues for gateways that redirect
             // (PayPal, LiqPay, Coinbase); null for Stripe/manual.
-            'approvalUrl' => $payment?->payload['links'][0]['href'] ?? $payment?->payload['approval_url'] ?? null,
+            'approvalUrl' => $payment?->payload['approval_url'] ?? null,
             'holdExpiresAt' => $booking->holds()->unreleased()->min('expires_at'),
         ]);
     }
@@ -316,9 +317,12 @@ class BookingController extends Controller
      * PREFIX-YEAR-0001, 0002, 0003: every guest's email address, dates
      * and price, to anyone who could count.
      */
-    public function confirmation(string $reference, string $token, Seo $seo): View
+    public function confirmation(string $reference, string $token, Seo $seo, PaymentService $payments): View
     {
         $booking = $this->findByToken($reference, $token);
+
+        $this->finishReturn($booking, $payments);
+        $booking->refresh();
 
         $seo->title(__('booking.confirmation_title'))
             ->noindex()
@@ -339,11 +343,43 @@ class BookingController extends Controller
             ->noindex()
             ->alternates(Localization::alternates('booking.manage', compact('reference', 'token')));
 
+        $booking = $this->findByToken($reference, $token);
+
+        $this->finishReturn($booking, app(PaymentService::class));
+
         return view('booking.manage', [
-            'booking' => $this->findByToken($reference, $token)
+            'booking' => $booking->refresh()
                 ->load('rooms.roomType.translations', 'extras.extra.translations', 'guest', 'invoice'),
             'token' => $token,
         ]);
+    }
+
+    /**
+     * The guest has come back from a provider's own page.
+     *
+     * For PayPal this is the moment the money is actually taken: the
+     * order was only approved there. Nothing is credited for arriving —
+     * only for a capture the provider confirms — and a provider that is
+     * slow or down must not turn the guest's own booking page into an
+     * error.
+     */
+    protected function finishReturn(Booking $booking, PaymentService $payments): void
+    {
+        $pending = $booking->payments()
+            ->where('status', PaymentStatus::Pending)
+            ->where('type', '!=', 'refund')
+            ->latest('id')
+            ->first();
+
+        if ($pending === null) {
+            return;
+        }
+
+        try {
+            $payments->completeReturn($pending);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /**
@@ -447,7 +483,7 @@ class BookingController extends Controller
             'token' => $token,
             'payment' => $payment,
             'gateway' => $payment->gateway,
-            'approvalUrl' => $payment->payload['links'][0]['href'] ?? $payment->payload['approval_url'] ?? null,
+            'approvalUrl' => $payment->payload['approval_url'] ?? null,
         ]);
     }
 

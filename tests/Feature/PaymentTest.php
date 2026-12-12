@@ -192,7 +192,9 @@ it('auto-refunds a payment that lands after the room was resold', function (): v
         ->status->toBe(BookingStatus::Cancelled)
         ->paid_amount->toBe(0);
 
-    expect(Payment::sole()->status)->toBe(PaymentStatus::Refunded);
+    // The original is refunded, and the refund is a ledger row of its own.
+    expect(Payment::query()->where('type', 'deposit')->sole()->status)->toBe(PaymentStatus::Refunded)
+        ->and(Payment::query()->where('type', 'refund')->sole()->amount)->toBe(20000);
 });
 
 it('refuses a forged webhook when the signing secret is unset (fail closed)', function (): void {
