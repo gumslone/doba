@@ -447,3 +447,146 @@ it('rejects a feed URL the sync would refuse to fetch anyway', function (): void
         ])
         ->assertSessionHasErrors('import_url');
 });
+
+it('takes a returning stay back instead of breaking the feed for good', function (): void {
+    ($this->serve)(['a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(12, 2)]);
+    $this->sync->sync($this->feed);
+
+    // 'b' drops out for three syncs and is given back…
+    ($this->serve)(['a@ota' => ($this->stay)(18, 1)]);
+    foreach ([1, 2, 3] as $round) {
+        $this->sync->sync($this->feed);
+    }
+
+    expect(ChannelBooking::query()->where('external_uid', 'b@ota')->value('released_at'))->not->toBeNull()
+        ->and(($this->booked)(12))->toBe(0);
+
+    // …and then comes back, with a new stay beside it. Inserting a second
+    // row for the same UID used to violate the unique index: this sync and
+    // every one after it threw, 'c' was never imported, and the feed went
+    // on looking healthy.
+    ($this->serve)(['a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(12, 2), 'c@ota' => ($this->stay)(15, 1)]);
+    $result = $this->sync->sync($this->feed);
+
+    expect($result)->not->toHaveKey('failed')
+        ->and(ChannelBooking::query()->where('external_uid', 'b@ota')->count())->toBe(1)
+        ->and(ChannelBooking::query()->where('external_uid', 'b@ota')->value('released_at'))->toBeNull()
+        ->and(($this->booked)(12))->toBe(1)
+        ->and(($this->booked)(15))->toBe(1);
+
+    // And the sync after that still works.
+    expect($this->sync->sync($this->feed))->not->toHaveKey('failed');
+});
+
+it('reports a feed it could not apply instead of throwing past the others', function (): void {
+    ($this->serve)(['a@ota' => ($this->stay)(3, 2)]);
+
+    $broken = new class extends ChannelSyncService
+    {
+        protected function apply(ChannelFeed $feed, array $events, bool $plausible, CarbonImmutable $now): array
+        {
+            throw new RuntimeException('disk full');
+        }
+    };
+
+    $result = $broken->sync($this->feed);
+
+    expect($result['failed'] ?? false)->toBeTrue()
+        ->and($this->feed->fresh()->last_error)->toContain('disk full');
+});
+
+it('never frees a direct guest\'s night for a block that took none', function (): void {
+    // One unit left on these nights: a direct booking already has the other.
+    Availability::query()->where('room_type_id', $this->roomType->id)->update(['allotment' => 1]);
+    Availability::query()->where('room_type_id', $this->roomType->id)
+        ->whereIn('date', [$this->start->addDays(5)->toDateString(), $this->start->addDays(6)->toDateString()])
+        ->update(['booked' => 1]);
+
+    // The OTA sold the same nights. It cannot fit: flagged, and it holds nothing.
+    ($this->serve)(['clash@ota' => ($this->stay)(5, 2)]);
+    $this->sync->sync($this->feed);
+
+    $block = ChannelBooking::query()->where('external_uid', 'clash@ota')->sole();
+
+    expect($block->needs_review)->toBeTrue()
+        ->and($block->holds_nights)->toBeFalse()
+        ->and(($this->booked)(5))->toBe(1);
+
+    // Staff get the OTA to cancel and press "release". It used to take one
+    // off the counter — the direct guest's — and put their night on sale.
+    $this->sync->releaseBlock($block);
+
+    expect(($this->booked)(5))->toBe(1)
+        ->and(($this->booked)(6))->toBe(1);
+});
+
+it('lets a block that could not fit take its nights once there is room', function (): void {
+    Availability::query()->where('room_type_id', $this->roomType->id)->update(['allotment' => 1]);
+    Availability::query()->where('room_type_id', $this->roomType->id)
+        ->where('date', $this->start->addDays(5)->toDateString())->update(['booked' => 1]);
+
+    ($this->serve)(['clash@ota' => ($this->stay)(5, 1)]);
+    $this->sync->sync($this->feed);
+
+    // The direct booking is cancelled.
+    Availability::query()->where('room_type_id', $this->roomType->id)
+        ->where('date', $this->start->addDays(5)->toDateString())->update(['booked' => 0]);
+
+    $this->sync->sync($this->feed);
+
+    $block = ChannelBooking::query()->where('external_uid', 'clash@ota')->sole();
+
+    expect($block->holds_nights)->toBeTrue()
+        ->and($block->needs_review)->toBeFalse()
+        ->and(($this->booked)(5))->toBe(1);
+});
+
+it('does not send a stay that is simply over to the review queue', function (): void {
+    foreach ([3, 2, 1] as $daysAgo) {
+        Availability::create(['room_type_id' => $this->roomType->id, 'date' => CarbonImmutable::today()->subDays($daysAgo)->toDateString(), 'allotment' => 2]);
+    }
+
+    $past = [CarbonImmutable::today()->subDays(3)->toDateString(), CarbonImmutable::today()->subDays(1)->toDateString()];
+
+    ($this->serve)(['old@ota' => $past, 'a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(10, 1)]);
+    $this->sync->sync($this->feed);
+
+    // The OTA drops the finished reservation from its feed, as they all do.
+    ($this->serve)(['a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(10, 1)]);
+    foreach (range(1, 5) as $round) {
+        $this->sync->sync($this->feed);
+    }
+
+    $old = ChannelBooking::query()->where('external_uid', 'old@ota')->sole();
+
+    expect($old->needs_review)->toBeFalse()
+        ->and($old->missing_syncs)->toBe(0)
+        ->and($old->released_at)->toBeNull();
+});
+
+it('asks staff once: a stay they kept is not flagged again three syncs later', function (): void {
+    ($this->serve)(['soon@ota' => ($this->stay)(-27, 2), 'a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(10, 1)]);
+    foreach (range(0, 2) as $i) {
+        Availability::firstOrCreate(['room_type_id' => $this->roomType->id, 'date' => $this->start->addDays(-27 + $i)->toDateString()], ['allotment' => 2]);
+    }
+    $this->sync->sync($this->feed);
+
+    ($this->serve)(['a@ota' => ($this->stay)(18, 1), 'b@ota' => ($this->stay)(10, 1)]);
+    foreach ([1, 2, 3] as $round) {
+        $this->sync->sync($this->feed);
+    }
+
+    $block = ChannelBooking::query()->where('external_uid', 'soon@ota')->sole();
+    expect($block->needs_review)->toBeTrue();   // three days out: staff decide
+
+    $this->actingAs(User::factory()->create())
+        ->post("/admin/channels/review/{$block->id}", ['decision' => 'keep'])
+        ->assertRedirect();
+
+    foreach (range(1, 6) as $round) {
+        $this->sync->sync($this->feed);
+    }
+
+    expect($block->fresh()->needs_review)->toBeFalse()
+        ->and($block->fresh()->released_at)->toBeNull();
+});

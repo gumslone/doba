@@ -112,6 +112,8 @@ class AdminChannelController extends Controller
                 'needs_review' => false,
                 'missing_syncs' => 0,
                 'missing_since' => null,
+                // Remembered, so the next three syncs do not ask again.
+                'kept_at' => now(),
             ])->save();
         }
 

@@ -32,12 +32,14 @@ class ChannelBooking extends Model
         'channel_feed_id', 'room_type_id', 'external_uid', 'summary',
         'check_in', 'check_out', 'units',
         'missing_since', 'missing_syncs', 'needs_review', 'released_at',
+        'holds_nights', 'kept_at',
     ];
 
     protected $attributes = [
         'units' => 1,
         'missing_syncs' => 0,
         'needs_review' => false,
+        'holds_nights' => true,
     ];
 
     protected $casts = [
@@ -48,6 +50,8 @@ class ChannelBooking extends Model
         'missing_syncs' => 'integer',
         'needs_review' => 'boolean',
         'released_at' => 'immutable_datetime',
+        'holds_nights' => 'boolean',
+        'kept_at' => 'immutable_datetime',
     ];
 
     /**

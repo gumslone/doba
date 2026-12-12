@@ -8,6 +8,7 @@ use App\Models\Availability;
 use App\Models\ChannelBooking;
 use App\Models\ChannelFeed;
 use App\Models\RoomType;
+use App\Support\Hotel\Clock;
 use App\Support\Hotel\HotelSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -83,7 +84,16 @@ class ChannelSyncService
 
         $plausible = $this->countIsPlausible($feed, count($events));
 
-        $result = DB::transaction(fn (): array => $this->apply($feed, $events, $plausible, $now));
+        try {
+            $result = DB::transaction(fn (): array => $this->apply($feed, $events, $plausible, $now));
+        } catch (Throwable $e) {
+            // "Never throws" used to end at the fetch: an error while
+            // applying the events escaped, stopped the feeds after this
+            // one, and left this feed looking healthy with no error on it.
+            report($e);
+
+            return $this->fail($feed, 'Could not apply the feed: '.$e->getMessage(), $now);
+        }
 
         $feed->forceFill([
             'last_synced_at' => $now,
@@ -120,6 +130,7 @@ class ChannelSyncService
             $block->forceFill([
                 'released_at' => $now ?? CarbonImmutable::now(),
                 'needs_review' => false,
+                'kept_at' => null,
             ])->save();
         });
     }
@@ -142,13 +153,41 @@ class ChannelSyncService
     protected function apply(ChannelFeed $feed, array $events, bool $plausible, CarbonImmutable $now): array
     {
         $existing = $feed->bookings()->holding()->get()->keyBy('external_uid');
+        // Blocks given back earlier. A stay that returns to the feed under
+        // the same UID — a hiccup that outlasted three syncs, or a release
+        // that was a mistake — is this row again, not a new one: inserting
+        // a second row with the UID broke the unique index and, with it,
+        // every later sync of the feed.
+        $released = $feed->bookings()->whereNotNull('released_at')->get()->keyBy('external_uid');
         $seen = [];
         $added = 0;
         $changed = 0;
 
         foreach ($events as $event) {
+            if (isset($seen[$event->uid])) {
+                continue;   // the same UID twice in one feed is one stay
+            }
+
             $seen[$event->uid] = true;
             $block = $existing->get($event->uid);
+
+            if ($block === null && ($returning = $released->get($event->uid)) !== null) {
+                $returning->forceFill([
+                    'check_in' => $event->start,
+                    'check_out' => $event->end,
+                    'summary' => $event->summary === null ? null : mb_substr($event->summary, 0, 255),
+                    'released_at' => null,
+                    'needs_review' => false,
+                    'missing_syncs' => 0,
+                    'missing_since' => null,
+                    'kept_at' => null,
+                ])->save();
+
+                $this->holdNights($returning);
+                $added++;
+
+                continue;
+            }
 
             if ($block === null) {
                 $this->createBlock($feed, $event);
@@ -170,9 +209,15 @@ class ChannelSyncService
                 $changed++;
             }
 
-            if ($block->missing_syncs > 0) {
+            if ($block->missing_syncs > 0 || $block->kept_at !== null) {
                 // It came back — a feed hiccup, not a cancellation.
-                $block->forceFill(['missing_syncs' => 0, 'missing_since' => null])->save();
+                $block->forceFill(['missing_syncs' => 0, 'missing_since' => null, 'kept_at' => null])->save();
+            }
+
+            if (! $block->holds_nights) {
+                // It could not fit last time. The booking it collided with
+                // may have gone since; if so, take the nights now.
+                $this->holdNights($block);
             }
         }
 
@@ -196,6 +241,19 @@ class ChannelSyncService
 
         foreach ($existing as $uid => $block) {
             if (isset($seen[$uid])) {
+                continue;
+            }
+
+            // A stay that is over has nothing left to decide. OTAs drop
+            // past reservations from their feeds as a matter of course;
+            // every finished stay used to land in the review queue, and
+            // teach staff to press "release" without reading.
+            if ($block->check_out->toDateString() <= Clock::today()->toDateString()) {
+                continue;
+            }
+
+            // Staff looked at this one and said it is real. Asked once.
+            if ($block->kept_at !== null) {
                 continue;
             }
 
@@ -267,17 +325,28 @@ class ChannelSyncService
                     'date' => $row->date->toDateString(),
                 ]);
 
-                $block->forceFill(['needs_review' => true])->save();
+                // And it holds nothing: said on the row, so that giving
+                // this block back later does not "free" a night it never
+                // had — which was the direct guest's.
+                $block->forceFill(['needs_review' => true, 'holds_nights' => false])->save();
 
                 return;
             }
         }
 
         Availability::query()->whereIn('id', $rows->pluck('id'))->increment('booked', $block->units);
+
+        if (! $block->holds_nights) {
+            $block->forceFill(['holds_nights' => true, 'needs_review' => false])->save();
+        }
     }
 
     protected function releaseNights(ChannelBooking $block): void
     {
+        if (! $block->holds_nights) {
+            return;   // it never took any
+        }
+
         $rows = $this->lockNights($block);
 
         Availability::query()

@@ -193,6 +193,11 @@ class Reconciler
         // range, not a row per night.
         $channel = DB::table('channel_bookings')
             ->whereNull('released_at')
+            // Only blocks that actually took their nights: one that
+            // collided with a direct booking holds nothing, and counting
+            // it raised the allotment to make room for a stay that was
+            // never let in.
+            ->where('holds_nights', true)
             ->where('check_out', '>', $from->toDateString())
             ->where('check_in', '<=', $to->toDateString())
             ->get(['room_type_id', 'check_in', 'check_out', 'units']);
