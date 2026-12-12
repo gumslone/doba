@@ -60,7 +60,7 @@ function tillStay(int $daysAhead = 10, bool $refundable = true, string $email = 
     $booking->rooms()->update(['refundable_snapshot' => $refundable, 'cancellation_hours_snapshot' => 48]);
 
     return $confirmed
-        ? app(BookingService::class)->transition($booking, BookingStatus::Confirmed, 'test', userId: 1)->fresh()
+        ? app(BookingService::class)->transition($booking, BookingStatus::Confirmed, 'test', userId: User::query()->value('id'))->fresh()
         : $booking->fresh();
 }
 
@@ -121,7 +121,7 @@ it('will not record more than is owed, or anything on a cancelled stay', functio
         ->post("/admin/bookings/{$booking->id}/payments", ['amount' => '250.00', 'method' => 'card'])
         ->assertSessionHasErrors('amount');
 
-    app(BookingService::class)->transition($booking, BookingStatus::Cancelled, 'test', userId: 1);
+    app(BookingService::class)->transition($booking, BookingStatus::Cancelled, 'test', userId: User::query()->value('id'));
 
     $this->actingAs($this->admin)
         ->post("/admin/bookings/{$booking->id}/payments", ['amount' => '50.00', 'method' => 'card'])
