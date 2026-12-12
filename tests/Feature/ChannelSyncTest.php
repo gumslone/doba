@@ -590,3 +590,12 @@ it('asks staff once: a stay they kept is not flagged again three syncs later', f
     expect($block->fresh()->needs_review)->toBeFalse()
         ->and($block->fresh()->released_at)->toBeNull();
 });
+
+it('does not block a room for an event the calendar marks as cancelled', function (): void {
+    $body = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+        ."BEGIN:VEVENT\r\nUID:live@ota\r\nDTSTART;VALUE=DATE:20270301\r\nDTEND;VALUE=DATE:20270303\r\nEND:VEVENT\r\n"
+        ."BEGIN:VEVENT\r\nUID:gone@ota\r\nSTATUS:CANCELLED\r\nDTSTART;VALUE=DATE:20270310\r\nDTEND;VALUE=DATE:20270312\r\nEND:VEVENT\r\n"
+        ."END:VCALENDAR\r\n";
+
+    expect(collect(Ical::parse($body))->pluck('uid')->all())->toBe(['live@ota']);
+});

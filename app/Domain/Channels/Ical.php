@@ -92,6 +92,12 @@ final class Ical
             return null;
         }
 
+        // Some calendars keep a cancelled reservation in the feed and mark
+        // it so, rather than dropping it. It blocks nothing.
+        if (strtoupper(trim((string) ($properties['STATUS'] ?? ''))) === 'CANCELLED') {
+            return null;
+        }
+
         // A VEVENT may omit DTEND, which RFC 5545 defines as a one-day
         // event for DATE values — a single blocked night, not a zero-night
         // stay that would silently release the room.

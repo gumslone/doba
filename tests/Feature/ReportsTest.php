@@ -122,6 +122,15 @@ it('takes the discount off the rate, not just off the invoice', function (): voi
     // flatters the hotel by exactly what it handed over.
     expect($summary['room_revenue'])->toBe(36000)
         ->and($summary['adr'])->toBe(9000);
+
+    // One definition of revenue on the whole page: the sources and the
+    // pace were gross, so a month's channels added up to more than the
+    // month.
+    $mix = collect($this->reports->channelMix($this->start, $this->end));
+    $pace = $this->reports->pace($this->start, $this->end);
+
+    expect((int) $mix->sum('revenue'))->toBe(36000)
+        ->and($pace['now']['revenue'])->toBe(36000);
 });
 
 it('splits a discount across the months a stay straddles', function (): void {

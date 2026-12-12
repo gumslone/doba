@@ -100,7 +100,7 @@ class DeliverWebhook implements ShouldQueue
             }
 
             $response = Http::timeout(10)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(['allow_redirects' => false] + OutboundUrl::pinned($this->endpoint->url))
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'X-Signature' => sprintf('t=%d,v1=%s', $timestamp, $signature),

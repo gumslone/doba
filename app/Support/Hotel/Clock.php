@@ -80,4 +80,19 @@ final class Clock
 
         return CarbonImmutable::parse($day.' 00:00:00', self::timezone());
     }
+
+    /**
+     * The moment a stay begins: check-in time on the arrival day, at the
+     * hotel. What "48 hours before arrival" is counted back from.
+     */
+    public static function arrival(DateTimeInterface|string $date): CarbonImmutable
+    {
+        $time = (string) config('doba.checkin_from', '15:00');
+
+        if (preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $time, $m) !== 1) {
+            return self::startOfDay($date);
+        }
+
+        return self::startOfDay($date)->setTime((int) $m[1], (int) $m[2]);
+    }
 }

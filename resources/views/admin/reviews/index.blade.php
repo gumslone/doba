@@ -20,10 +20,6 @@
         </p>
     @endunless
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
-
     @foreach ([['heading' => __('admin.reviews_pending'), 'rows' => $pending, 'draft' => true],
                ['heading' => __('admin.reviews_published'), 'rows' => $published, 'draft' => false]] as $group)
         <section class="mb-8 rounded border border-neutral-200 bg-white">

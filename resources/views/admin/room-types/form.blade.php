@@ -10,9 +10,6 @@
     <p class="mb-4 text-sm"><a href="/admin/room-types" class="text-neutral-500 hover:underline">&larr; {{ __('admin.room_types') }}</a></p>
     <h1 class="mb-6 text-2xl font-semibold">{{ $roomType->exists ? ($roomType->t('name') ?? $roomType->code) : __('admin.room_type_new') }}</h1>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
     @if ($errors->any())
         <p class="mb-6 rounded border border-red-200 bg-red-50 p-4 text-red-900">{{ $errors->first() }}</p>
     @endif

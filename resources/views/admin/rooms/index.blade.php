@@ -4,10 +4,6 @@
     <h1 class="mb-2 text-2xl font-semibold">{{ __('admin.rooms') }}</h1>
     <p class="mb-6 max-w-2xl text-sm text-neutral-600">{{ __('admin.rooms_intro') }}</p>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
-
     @foreach ($roomTypes as $type)
         <section class="mb-8 rounded border border-neutral-200 bg-white">
             <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 px-5 py-4">

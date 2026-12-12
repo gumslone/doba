@@ -23,10 +23,6 @@
         <p class="mt-1 max-w-2xl text-sm text-neutral-600">{{ __('admin.enquiries_intro') }}</p>
     </div>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
-
     <nav class="mb-4 flex flex-wrap gap-2 text-sm" aria-label="{{ __('admin.enquiries') }}">
         @foreach ($tabs as $key => $label)
             <a href="/admin/enquiries{{ $key === 'inbox' ? '' : '?status='.$key }}"

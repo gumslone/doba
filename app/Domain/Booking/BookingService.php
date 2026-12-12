@@ -397,8 +397,12 @@ class BookingService
                 continue; // the saver rate, forfeited by design
             }
 
-            // Counted back from midnight at the hotel on the arrival day.
-            $deadline = Clock::startOfDay($booking->check_in)
+            // Counted back from ARRIVAL — the hour rooms are ready on the
+            // arrival day, at the hotel — because that is what the rate
+            // says: "free cancellation up to 48 h before arrival". It was
+            // counted from midnight, which took most of a day off the
+            // window the guest had been promised.
+            $deadline = Clock::arrival($booking->check_in)
                 ->subHours($room->cancellation_hours_snapshot ?? 0);
 
             if ($at->lte($deadline)) {

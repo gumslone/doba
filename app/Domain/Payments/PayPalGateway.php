@@ -6,6 +6,7 @@ namespace App\Domain\Payments;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Support\Money;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -40,7 +41,7 @@ class PayPalGateway implements CapturesOnReturn, PaymentGateway
                     'custom_id' => $booking->reference,
                     'amount' => [
                         'currency_code' => $booking->currency,
-                        'value' => self::toDecimal($amount),
+                        'value' => self::toDecimal($amount, $booking->currency),
                     ],
                 ]],
                 // Where PayPal sends the guest once they have approved (or
@@ -155,7 +156,7 @@ class PayPalGateway implements CapturesOnReturn, PaymentGateway
 
         $body = $amount === null ? [] : [
             'amount' => [
-                'value' => self::toDecimal($amount),
+                'value' => self::toDecimal($amount, $payment->currency),
                 'currency_code' => $payment->currency,
             ],
         ];
@@ -213,9 +214,12 @@ class PayPalGateway implements CapturesOnReturn, PaymentGateway
             : 'https://api-m.sandbox.paypal.com';
     }
 
-    public static function toDecimal(int $minor): string
+    public static function toDecimal(int $minor, ?string $currency = null): string
     {
-        return number_format($minor / 100, 2, '.', '');
+        // PayPal refuses decimals for a few currencies: "1000", not "1000.00".
+        $whole = $currency !== null && in_array(strtoupper($currency), Money::WHOLE_AT_PAYPAL, true);
+
+        return number_format($minor / 100, $whole ? 0 : 2, '.', '');
     }
 
     public static function toMinor(string $decimal): int

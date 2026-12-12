@@ -10,10 +10,6 @@
         <a href="/admin/room-types/create" class="rounded bg-neutral-900 px-4 py-2 text-sm text-white">{{ __('admin.room_type_new') }}</a>
     </div>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
-
     <div class="overflow-x-auto rounded border border-neutral-200 bg-white">
         <table class="w-full text-sm">
             <thead class="border-b border-neutral-200 text-left text-neutral-500">

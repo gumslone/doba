@@ -146,21 +146,35 @@ class Reports
      */
     protected function discountInRange(CarbonImmutable $from, CarbonImmutable $to): int
     {
+        return array_sum($this->discountsBySource($from, $to));
+    }
+
+    /**
+     * The same apportioning, kept apart by where the booking came from —
+     * so the channel mix and the pace are net of discounts like the
+     * headline figure is. They used to be gross, and a month's sources
+     * added up to more than the month.
+     *
+     * @return array<string,int>
+     */
+    protected function discountsBySource(CarbonImmutable $from, CarbonImmutable $to, ?CarbonImmutable $asOf = null): array
+    {
         $rows = DB::table('bookings as b')
             ->join('booking_rooms as br', 'br.booking_id', '=', 'b.id')
             ->join('booking_room_nights as brn', 'brn.booking_room_id', '=', 'br.id')
             ->whereIn('b.status', $this->soldStatuses())
             ->where('b.discount_total', '>', 0)
-            ->groupBy('b.id', 'b.discount_total')
+            ->when($asOf !== null, fn ($query) => $query->where('b.created_at', '<=', $asOf->endOfDay()))
+            ->groupBy('b.id', 'b.discount_total', 'b.source')
             ->selectRaw(
-                'b.id as id, b.discount_total as discount, '
+                'b.id as id, b.discount_total as discount, b.source as source, '
                 .'sum(brn.price) as stay_total, '
                 .'sum(case when brn.date between ? and ? then brn.price else 0 end) as in_range',
                 [$from->toDateString(), $to->toDateString()],
             )
             ->get();
 
-        $apportioned = 0;
+        $apportioned = [];
 
         foreach ($rows as $row) {
             $stayTotal = (int) $row->stay_total;
@@ -169,7 +183,9 @@ class Reports
                 continue;
             }
 
-            $apportioned += (int) round((int) $row->discount * (int) $row->in_range / $stayTotal);
+            $source = (string) $row->source;
+            $apportioned[$source] = ($apportioned[$source] ?? 0)
+                + (int) round((int) $row->discount * (int) $row->in_range / $stayTotal);
         }
 
         return $apportioned;
@@ -222,12 +238,13 @@ class Reports
             ->get();
 
         $mix = [];
+        $discounts = $this->discountsBySource($from, $to);
 
         foreach ($rows as $row) {
             $mix[] = [
                 'source' => (string) $row->source,
                 'nights' => (int) $row->nights,
-                'revenue' => (int) $row->revenue,
+                'revenue' => max(0, (int) $row->revenue - ($discounts[(string) $row->source] ?? 0)),
                 'share' => 0.0,
             ];
         }
@@ -318,7 +335,7 @@ class Reports
 
         return [
             'nights' => (int) ($row->nights ?? 0),
-            'revenue' => (int) ($row->revenue ?? 0),
+            'revenue' => max(0, (int) ($row->revenue ?? 0) - array_sum($this->discountsBySource($from, $to, $asOf))),
         ];
     }
 

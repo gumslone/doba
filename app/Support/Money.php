@@ -68,4 +68,28 @@ final class Money
             $currency ?? (string) config('doba.currency', 'EUR'),
         ) ?: null;
     }
+
+    /**
+     * Currencies a card processor counts in whole units: there is no
+     * hundredth of a yen. Doba stores every amount in hundredths
+     * regardless, so the conversion happens once, at the provider's edge.
+     */
+    public const ZERO_DECIMAL = ['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'];
+
+    /** And the ones PayPal will not take decimals for. */
+    public const WHOLE_AT_PAYPAL = ['HUF', 'JPY', 'TWD'];
+
+    /**
+     * Stored hundredths → the smallest unit the provider counts in.
+     * 100000 (¥1,000) is 1000 to Stripe; 12500 (€125) is 12500.
+     */
+    public static function toSmallestUnit(int $minor, string $currency): int
+    {
+        return in_array(strtoupper($currency), self::ZERO_DECIMAL, true) ? intdiv($minor, 100) : $minor;
+    }
+
+    public static function fromSmallestUnit(int $amount, string $currency): int
+    {
+        return in_array(strtoupper($currency), self::ZERO_DECIMAL, true) ? $amount * 100 : $amount;
+    }
 }

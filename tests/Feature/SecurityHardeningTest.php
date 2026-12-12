@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domain\Booking\BookingService;
 use App\Domain\Guests\GuestPrivacy;
+use App\Domain\Payments\PayPalGateway;
+use App\Domain\Payments\StripeGateway;
 use App\Http\Middleware\ApiRequestId;
 use App\Mail\PreArrival;
 use App\Models\Availability;
@@ -19,6 +21,7 @@ use App\Support\Csv;
 use App\Support\Html;
 use App\Support\Maintenance\HealthCheck;
 use App\Support\Media\MediaUpload;
+use App\Support\Money;
 use App\Support\Security\OutboundUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
@@ -319,4 +322,33 @@ it('takes everything filed under a guest\'s address when they are erased', funct
         ->and($voucher->fresh()->balance)->toBe(5000)
         ->and($voucher->fresh()->buyer_email)->toBeNull()
         ->and($voucher->fresh()->message)->toBeNull();
+});
+
+it('charges whole-unit currencies in whole units at the provider', function (): void {
+    // Stored in hundredths like everything else; a yen has none.
+    expect(Money::toSmallestUnit(100000, 'JPY'))->toBe(1000)
+        ->and(Money::fromSmallestUnit(1000, 'jpy'))->toBe(100000)
+        ->and(Money::toSmallestUnit(12500, 'EUR'))->toBe(12500)
+        ->and(PayPalGateway::toDecimal(100000, 'JPY'))->toBe('1000')
+        ->and(PayPalGateway::toDecimal(12550, 'EUR'))->toBe('125.50');
+
+    Http::fake(['api.stripe.com/*' => Http::response(['id' => 'pi_y', 'client_secret' => 's'])]);
+    config(['services.stripe.secret' => 'sk_test', 'doba.currency' => 'JPY']);
+
+    $booking = new Booking(['reference' => 'JPY-1', 'currency' => 'JPY']);
+
+    app(StripeGateway::class)->createPayment($booking, 100000, 'key-1');
+
+    // ¥1,000 — it used to go out as 100000, a hundred times the price.
+    Http::assertSent(fn ($request): bool => (int) $request['amount'] === 1000 && $request['currency'] === 'jpy');
+});
+
+it('pins a checked address to the connection, so DNS cannot change its mind', function (): void {
+    expect(OutboundUrl::pinned('https://203.0.113.5/feed.ics'))->toBe([])   // already an address
+        ->and(OutboundUrl::pinned('ftp://example.com/x'))->toBe([]);
+
+    $pinned = OutboundUrl::pinned('https://localhost:8443/x');
+
+    // A name: the address it resolved to when checked is the one used.
+    expect($pinned['curl'][CURLOPT_RESOLVE][0] ?? null)->toStartWith('localhost:8443:');
 });

@@ -16,10 +16,6 @@
         </p>
     </div>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
-
     @if ($listed === 0)
         <p class="rounded border border-neutral-200 bg-white p-5 text-neutral-600">
             {{ __('admin.housekeeping_no_rooms') }} <a href="/admin/rooms" class="underline">{{ __('admin.rooms') }}</a>

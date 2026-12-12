@@ -6,6 +6,7 @@ namespace App\Domain\Payments;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Support\Money;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -42,7 +43,9 @@ class StripeGateway implements PaymentGateway
             ->withHeaders(['Idempotency-Key' => $idempotencyKey])
             ->asForm()
             ->post(self::BASE.'/payment_intents', [
-                'amount' => $amount,                       // Stripe speaks minor units natively
+                // The currency's smallest unit: cents for euros, whole yen
+                // for yen (sent as hundredths, ¥1,000 was charged as ¥100,000).
+                'amount' => Money::toSmallestUnit($amount, $booking->currency),
                 'currency' => strtolower($booking->currency),
                 'automatic_payment_methods[enabled]' => 'true',
                 'metadata[booking_reference]' => $booking->reference,
@@ -76,7 +79,7 @@ class StripeGateway implements PaymentGateway
             'payment_intent.succeeded' => new WebhookEvent(
                 WebhookEvent::SUCCEEDED,
                 gatewayPaymentId: (string) ($object['id'] ?? ''),
-                amount: (int) ($object['amount_received'] ?? $object['amount'] ?? 0),
+                amount: Money::fromSmallestUnit((int) ($object['amount_received'] ?? $object['amount'] ?? 0), (string) ($object['currency'] ?? '')),
                 currency: strtoupper((string) ($object['currency'] ?? '')),
                 raw: $event,
             ),
@@ -99,7 +102,7 @@ class StripeGateway implements PaymentGateway
             ->asForm()
             ->post(self::BASE.'/refunds', array_filter([
                 'payment_intent' => $payment->gateway_payment_id,
-                'amount' => $amount,
+                'amount' => $amount === null ? null : Money::toSmallestUnit($amount, $payment->currency),
             ], static fn ($value) => $value !== null))
             ->throw();
     }

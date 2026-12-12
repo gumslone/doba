@@ -84,7 +84,7 @@ final class OutboundUrl
 
             $response = Http::timeout($timeout)
                 ->withHeaders($headers)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(['allow_redirects' => false] + self::pinned($url))
                 ->get($url);
 
             $location = (string) $response->header('Location');
@@ -97,6 +97,32 @@ final class OutboundUrl
         }
 
         throw new RuntimeException('The address redirects too many times.');
+    }
+
+    /**
+     * Client options that make the request go to the address that was
+     * just checked, and nowhere else.
+     *
+     * A name is looked up once to check it and again to connect; whoever
+     * runs the DNS can answer "a public address" the first time and
+     * "127.0.0.1" the second. Pinning the checked address to the
+     * connection closes that gap.
+     *
+     * @return array<string,mixed>
+     */
+    public static function pinned(string $url): array
+    {
+        $parts = parse_url($url);
+        $host = trim((string) ($parts['host'] ?? ''), '[]');
+        $ips = self::resolve($url);
+
+        if ($host === '' || $ips === null || $ips === [] || filter_var($host, FILTER_VALIDATE_IP) !== false || ! defined('CURLOPT_RESOLVE')) {
+            return [];
+        }
+
+        $port = (int) ($parts['port'] ?? (strtolower((string) ($parts['scheme'] ?? 'https')) === 'http' ? 80 : 443));
+
+        return ['curl' => [CURLOPT_RESOLVE => [sprintf('%s:%d:%s', $host, $port, $ips[0])]]];
     }
 
     /**

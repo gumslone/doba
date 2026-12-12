@@ -7,7 +7,7 @@ update. Full notes with install and update instructions are on the
 Doba is pre-1.0: no hotel has run on it in production yet, and every
 release so far is marked pre-release for that reason.
 
-## Unreleased
+## v0.5.0 — 2026-12-12
 
 A full review of the code and of the running system, and the fixes for
 what it found. **Update if you run v0.4.0 or earlier**: several of these
@@ -91,6 +91,10 @@ are security or money problems.
   availability — at the first visit after they are due.
 - A searchable list of all bookings in the admin, with a filter for
   refunds still owed.
+- Free cancellation counts back from arrival time, as the rate says, not
+  from midnight; currencies without decimals (yen) are charged correctly;
+  a calendar event marked cancelled blocks nothing; and the reports use
+  one definition of revenue throughout.
 
 ## v0.4.0 — 2026-09-22
 

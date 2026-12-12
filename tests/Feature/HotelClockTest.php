@@ -117,7 +117,7 @@ it('accepts a voucher and a promo code for the whole of their last day', functio
     expect((new GiftVoucher(['expires_on' => $today->toDateString()]))->isExpired())->toBeTrue();
 })->with(['Europe/Berlin', 'America/Los_Angeles', 'Asia/Tokyo']);
 
-it('counts the free-cancellation window back from midnight at the hotel', function (): void {
+it('counts the free-cancellation window back from arrival at the hotel, as the rate promises', function (): void {
     Clock::use('America/New_York');
 
     $type = clockRoom();
@@ -130,7 +130,15 @@ it('counts the free-cancellation window back from midnight at the hotel', functi
     $booking->forceFill(['paid_amount' => $booking->total])->save();
     $booking->load('rooms');
 
-    $deadline = Clock::startOfDay($checkIn)->subHours(48);
+    config(['doba.checkin_from' => '15:00']);
+
+    // "Free cancellation up to 48 h before arrival" — arrival being the
+    // hour rooms are ready, in the hotel's own time. It was counted from
+    // midnight, fifteen hours short of what the guest had been told.
+    $deadline = Clock::arrival($checkIn)->subHours(48);
+
+    expect($deadline->format('H:i'))->toBe('15:00')
+        ->and($deadline->getTimezone()->getName())->toBe('America/New_York');
 
     expect($service->refundableAmount($booking, $deadline->subMinute()))->toBe($booking->total)
         ->and($service->refundableAmount($booking, $deadline->addMinute()))->toBe(0);

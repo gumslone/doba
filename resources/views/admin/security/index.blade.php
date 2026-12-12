@@ -4,9 +4,6 @@
     <h1 class="mb-2 text-2xl font-semibold">{{ __('admin.security') }}</h1>
     <p class="mb-6 max-w-2xl text-sm text-neutral-600">{{ __('admin.security_intro') }}</p>
 
-    @if (session('saved'))
-        <p class="mb-6 rounded border border-green-200 bg-green-50 p-4 text-green-900">{{ session('saved') }}</p>
-    @endif
     @if ($errors->any())
         <p class="mb-6 rounded border border-red-200 bg-red-50 p-4 text-red-900">{{ $errors->first() }}</p>
     @endif
