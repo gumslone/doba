@@ -41,11 +41,36 @@ final class Heartbeat
             // Kept separately: the health check asks "when did a REAL cron
             // last run", and a day of web runs must not erase the answer.
             'cron_at' => $via === self::CRON ? $now : ($previous['cron_at'] ?? null),
+            'ran' => $previous['ran'] ?? [],
         ]), LOCK_EX);
     }
 
     /**
-     * @return array{at?:int,via?:string,cron_at?:int|null}
+     * Write down that a task ran — by cron or from a visitor's request.
+     *
+     * This is what lets the traffic-driven scheduler ask "what has come
+     * due since it last ran" instead of "what is due this minute"
+     * (see CatchUp).
+     */
+    public static function ran(string $task, ?int $at = null): void
+    {
+        $data = self::read();
+        $data['ran'] = is_array($data['ran'] ?? null) ? $data['ran'] : [];
+        $data['ran'][$task] = $at ?? CarbonImmutable::now()->getTimestamp();
+
+        @file_put_contents(self::path(), (string) json_encode($data), LOCK_EX);
+    }
+
+    /** When a task last ran; null when it has never been seen. */
+    public static function lastRan(string $task): ?int
+    {
+        $at = self::read()['ran'][$task] ?? null;
+
+        return $at === null ? null : (int) $at;
+    }
+
+    /**
+     * @return array{at?:int,via?:string,cron_at?:int|null,ran?:array<string,int>}
      */
     public static function read(): array
     {

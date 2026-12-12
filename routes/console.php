@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\Demo\Demo;
+use App\Support\Scheduling\CatchUp;
 use App\Support\Scheduling\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
 
@@ -69,4 +70,14 @@ if (config('queue.default') === 'database') {
     Schedule::command('queue:work --stop-when-empty --sleep=0 --max-time=50 --tries=3 --backoff=60')
         ->everyMinute()
         ->withoutOverlapping(5);
+}
+
+// Every task writes down that it ran, whoever ran it. On a host with no
+// cron the schedule is run from visitor traffic, and that runner asks
+// "what has come due since it last ran" — which it can only answer if a
+// real cron's runs are on record too (see App\Support\Scheduling\CatchUp).
+foreach (Schedule::events() as $event) {
+    $event->after(static function () use ($event): void {
+        Heartbeat::ran(CatchUp::key($event));
+    });
 }

@@ -283,7 +283,7 @@ class HealthCheck
 
         if ($any !== null && $any < 3600) {
             return $this->result('scheduler', self::WARNING, 'Scheduled tasks',
-                'Running from visitor traffic, not from cron. It works, but on a quiet night holds expire late and mail goes out late. Add this cron line on your host: '.$line);
+                'Running from visitor traffic, not from cron. Everything still runs — the nightly backup, guest mail and the rest happen at the first visit after they are due — but on a quiet night that can be hours late. For punctual mail and backups, add this cron line on your host: '.$line);
         }
 
         return $this->result('scheduler', self::WARNING, 'Scheduled tasks',

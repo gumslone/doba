@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Support\Install\Installer;
+use App\Support\Scheduling\CatchUp;
 use App\Support\Scheduling\Heartbeat;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -70,7 +70,10 @@ class RunSchedulerWhenIdle
         try {
             ignore_user_abort(true);
             Heartbeat::$viaWeb = true;
-            Artisan::call('schedule:run');
+            // Not schedule:run: that only runs what is due in this very
+            // minute, which from a page view means the nightly jobs
+            // almost never ran. CatchUp runs what has come due since.
+            app(CatchUp::class)->run();
         } catch (Throwable $e) {
             Log::warning('Traffic-driven scheduler run failed: '.$e->getMessage());
         } finally {
