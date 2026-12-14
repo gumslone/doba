@@ -856,4 +856,21 @@ return [
     'invite_title' => 'Bienvenue',
     'invite_intro' => 'Choisissez un mot de passe pour :email. Votre rôle est :role.',
     'invite_accepted' => 'Votre compte est prêt.',
+
+    // Seasons: a price for a range of dates, by night of the week.
+    'seasons' => 'Saisons',
+    'seasons_intro' => 'Une saison fixe le prix par nuit pour une période, avec un prix différent pour chaque nuit de la semaine si vous le souhaitez. Les nuits hors de toute saison coûtent le tarif par défaut du type de chambre. Un prix saisi à la main dans le calendrier des disponibilités l’emporte toujours sur une saison.',
+    'seasons_none' => 'Pas encore de saison. Chaque nuit coûte le tarif par défaut de son type de chambre.',
+    'season_add' => 'Ajouter une saison',
+    'season_created' => 'Saison créée. Donnez-lui maintenant des prix.',
+    'season_deleted' => 'La saison « :name » est supprimée.',
+    'season_delete_confirm' => 'Supprimer la saison « :name » ? Ses nuits reviennent au tarif par défaut. Les réservations existantes gardent leur prix.',
+    'season_first_night' => 'Première nuit',
+    'season_last_night' => 'Dernière nuit',
+    'season_priority' => 'Priorité',
+    'season_priority_hint' => 'Lorsque deux saisons couvrent la même nuit, celle dont la priorité est la plus élevée fixe le prix. Donnez le chiffre le plus élevé à une saison courte située dans une longue, par exemple une semaine de vacances en été.',
+    'season_no_prices' => 'pas encore de prix',
+    'season_prices' => 'Prix par nuit',
+    'season_prices_hint' => 'Un prix pour chaque nuit de la semaine, dans votre devise (120 ou 119.50). La nuit porte le nom du soir d’arrivée. Laissez un champ vide et cette nuit garde le prix indiqué sous le type de chambre.',
+    'season_otherwise' => 'sinon :price',
 ];

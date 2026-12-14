@@ -856,4 +856,21 @@ return [
     'invite_title' => 'Willkommen',
     'invite_intro' => 'Wählen Sie ein Passwort für :email. Ihre Rolle ist :role.',
     'invite_accepted' => 'Ihr Konto ist bereit.',
+
+    // Seasons: a price for a range of dates, by night of the week.
+    'seasons' => 'Saisons',
+    'seasons_intro' => 'Eine Saison legt den Preis pro Nacht für einen Zeitraum fest, auf Wunsch mit einem eigenen Preis für jeden Wochentag. Nächte außerhalb aller Saisons kosten den Standardpreis des Zimmertyps. Ein im Verfügbarkeitskalender von Hand eingetragener Preis hat immer Vorrang vor einer Saison.',
+    'seasons_none' => 'Noch keine Saisons. Jede Nacht kostet den Standardpreis ihres Zimmertyps.',
+    'season_add' => 'Saison hinzufügen',
+    'season_created' => 'Saison angelegt. Tragen Sie jetzt die Preise ein.',
+    'season_deleted' => 'Die Saison „:name“ wurde gelöscht.',
+    'season_delete_confirm' => 'Saison „:name“ löschen? Ihre Nächte kosten dann wieder den Standardpreis. Bestehende Buchungen behalten ihren Preis.',
+    'season_first_night' => 'Erste Nacht',
+    'season_last_night' => 'Letzte Nacht',
+    'season_priority' => 'Priorität',
+    'season_priority_hint' => 'Wo zwei Saisons dieselbe Nacht abdecken, bestimmt die mit der höheren Priorität den Preis. Geben Sie einer kurzen Saison innerhalb einer langen, etwa einer Ferienwoche im Sommer, die höhere Zahl.',
+    'season_no_prices' => 'noch keine Preise',
+    'season_prices' => 'Preis pro Nacht',
+    'season_prices_hint' => 'Ein Preis für jede Nacht der Woche, in Ihrer Währung (120 oder 119.50). Die Nacht heißt nach dem Abend der Anreise. Bleibt ein Feld leer, gilt für diese Nacht der Preis unter dem Zimmertyp.',
+    'season_otherwise' => 'sonst :price',
 ];

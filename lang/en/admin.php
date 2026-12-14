@@ -857,4 +857,21 @@ return [
     'invite_title' => 'Welcome',
     'invite_intro' => 'Choose a password for :email. Your role is :role.',
     'invite_accepted' => 'Your account is ready.',
+
+    // Seasons: a price for a range of dates, by night of the week.
+    'seasons' => 'Seasons',
+    'seasons_intro' => 'A season sets the nightly price for a range of dates, with a different price for any night of the week. Nights outside every season cost the room type’s default rate. A price typed by hand on the availability calendar always wins over a season.',
+    'seasons_none' => 'No seasons yet. Every night costs the default rate of its room type.',
+    'season_add' => 'Add season',
+    'season_created' => 'Season created. Now give it prices.',
+    'season_deleted' => 'The season “:name” is deleted.',
+    'season_delete_confirm' => 'Delete the season “:name”? Its nights go back to the default rate. Bookings already made keep their price.',
+    'season_first_night' => 'First night',
+    'season_last_night' => 'Last night',
+    'season_priority' => 'Priority',
+    'season_priority_hint' => 'Where two seasons cover the same night, the one with the higher priority sets the price. Give a short season inside a long one, such as a holiday week in summer, the higher number.',
+    'season_no_prices' => 'no prices yet',
+    'season_prices' => 'Price per night',
+    'season_prices_hint' => 'One price for each night of the week, in your currency (120 or 119.50). The night is named after the evening the guest arrives. Leave a field empty and that night keeps the price shown under the room type.',
+    'season_otherwise' => 'otherwise :price',
 ];

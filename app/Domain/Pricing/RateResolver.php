@@ -7,7 +7,6 @@ namespace App\Domain\Pricing;
 use App\Models\Availability;
 use App\Models\RoomType;
 use App\Models\Season;
-use App\Models\SeasonRate;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -16,7 +15,7 @@ use Illuminate\Support\Collection;
  *
  *   1. availability.price for that exact date (manual / channel override)
  *   2. season_rates row matching the date and the weekday bitmask,
- *      highest season priority
+ *      highest season priority, narrowest set of weekdays
  *   3. room_types.default_rate
  *
  * Rate-plan adjustments, occupancy surcharges, extras, promo codes and
@@ -47,12 +46,10 @@ class RateResolver
                 continue;
             }
 
-            $rate = $season->rates
-                ->first(static fn (SeasonRate $rate): bool => $rate->room_type_id === $roomType->id
-                    && $rate->matchesWeekday($date));
+            $price = $season->priceFor($roomType, $date);
 
-            if ($rate !== null) {
-                return $rate->price;
+            if ($price !== null) {
+                return $price;
             }
         }
 

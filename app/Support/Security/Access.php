@@ -55,6 +55,7 @@ final class Access
         'admin.reports' => 'manage',
         'admin.room-types' => 'manage',
         'admin.rate-plans' => 'manage',
+        'admin.seasons' => 'manage',
         'admin.extras' => 'manage',
         'admin.promo-codes' => 'manage',
         'admin.vouchers' => 'manage',

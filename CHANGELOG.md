@@ -17,6 +17,12 @@ release so far is marked pre-release for that reason.
   payment and change the mail server. Existing accounts stay owners.
   Accounts are switched off, not deleted, and a switched-off account is
   signed out at once.
+- **Seasons.** A screen under *Seasons* sets the nightly price for a
+  range of dates, with a different price for any night of the week. The
+  rate engine has always read seasons; until now there was nowhere to
+  write them, and a summer of prices meant typing each night into the
+  availability calendar. Inside one season the narrower rule now wins
+  ("Saturdays" over "every day"), whichever was saved first.
 - **"Forgot your password?" on the login screen.** A mailed link, good for
   an hour and once. It does not bypass two-factor sign-in. This reverses
   an earlier decision to offer no mailed reset, because most shared hosts

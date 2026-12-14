@@ -30,6 +30,7 @@
         __('admin.group_selling') => [
             ['/admin/room-types', __('admin.room_types'), 'admin/room-types*'],
             ['/admin/rate-plans', __('admin.rate_plans'), 'admin/rate-plans*'],
+            ['/admin/seasons', __('admin.seasons'), 'admin/seasons*'],
             ['/admin/extras', __('admin.extras'), 'admin/extras*'],
             ['/admin/promo-codes', __('admin.promo_codes'), 'admin/promo-codes*'],
             ['/admin/vouchers', __('admin.vouchers'), 'admin/vouchers*', \App\Models\GiftVoucher::query()->where('status', 'pending')->count()],

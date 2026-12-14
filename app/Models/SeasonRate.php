@@ -53,6 +53,12 @@ class SeasonRate extends Model
         return $this->belongsTo(Season::class);
     }
 
+    /** How many weekdays this row covers: the fewer, the more specific. */
+    public function days(): int
+    {
+        return substr_count(decbin($this->weekday_mask & self::ALL_WEEK), '1');
+    }
+
     public function matchesWeekday(CarbonInterface $date): bool
     {
         return (bool) ($this->weekday_mask & (1 << ($date->isoWeekday() - 1)));

@@ -34,6 +34,23 @@ class Season extends Model
         return $this->hasMany(SeasonRate::class);
     }
 
+    /**
+     * What this season charges for one night of one room type, or null
+     * where it says nothing and the next rule down decides.
+     *
+     * Where two of its rows cover the same weekday, the narrower one
+     * wins: "Saturdays" beside "every day" means Saturdays are the
+     * exception, whichever row was written first.
+     */
+    public function priceFor(RoomType $roomType, CarbonInterface $date): ?int
+    {
+        return $this->rates
+            ->filter(static fn (SeasonRate $rate): bool => $rate->room_type_id === $roomType->id && $rate->matchesWeekday($date))
+            ->sortBy(static fn (SeasonRate $rate): array => [$rate->days(), $rate->id])
+            ->first()
+            ?->price;
+    }
+
     public function containsDate(CarbonInterface $date): bool
     {
         // Compared as Y-m-d strings — a night is a night, not an instant,

@@ -856,4 +856,21 @@ return [
     'invite_title' => 'Welkom',
     'invite_intro' => 'Kies een wachtwoord voor :email. Uw rol is :role.',
     'invite_accepted' => 'Uw account is klaar.',
+
+    // Seasons: a price for a range of dates, by night of the week.
+    'seasons' => 'Seizoenen',
+    'seasons_intro' => 'Een seizoen bepaalt de prijs per nacht voor een periode, desgewenst met een andere prijs voor elke nacht van de week. Nachten buiten elk seizoen kosten het standaardtarief van het kamertype. Een prijs die met de hand in de beschikbaarheidskalender is ingevuld, gaat altijd voor op een seizoen.',
+    'seasons_none' => 'Nog geen seizoenen. Elke nacht kost het standaardtarief van het kamertype.',
+    'season_add' => 'Seizoen toevoegen',
+    'season_created' => 'Seizoen aangemaakt. Vul nu de prijzen in.',
+    'season_deleted' => 'Het seizoen “:name” is verwijderd.',
+    'season_delete_confirm' => 'Het seizoen “:name” verwijderen? De nachten gaan terug naar het standaardtarief. Bestaande boekingen houden hun prijs.',
+    'season_first_night' => 'Eerste nacht',
+    'season_last_night' => 'Laatste nacht',
+    'season_priority' => 'Prioriteit',
+    'season_priority_hint' => 'Waar twee seizoenen dezelfde nacht dekken, bepaalt het seizoen met de hoogste prioriteit de prijs. Geef een kort seizoen binnen een lang seizoen, zoals een vakantieweek in de zomer, het hogere getal.',
+    'season_no_prices' => 'nog geen prijzen',
+    'season_prices' => 'Prijs per nacht',
+    'season_prices_hint' => 'Eén prijs voor elke nacht van de week, in uw valuta (120 of 119.50). De nacht is genoemd naar de avond van aankomst. Laat een veld leeg en die nacht houdt de prijs die onder het kamertype staat.',
+    'season_otherwise' => 'anders :price',
 ];

@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminReviewController;
 use App\Http\Controllers\Admin\AdminRoomController;
 use App\Http\Controllers\Admin\AdminRoomTypeController;
+use App\Http\Controllers\Admin\AdminSeasonController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminStaffController;
@@ -313,6 +314,12 @@ Route::prefix('admin')->middleware(SetAdminLocale::class)->group(function (): vo
         Route::get('rate-plans/{ratePlan}/edit', [AdminRatePlanController::class, 'edit'])->name('admin.rate-plans.edit');
         Route::put('rate-plans/{ratePlan}', [AdminRatePlanController::class, 'update'])->name('admin.rate-plans.update');
         Route::delete('rate-plans/{ratePlan}', [AdminRatePlanController::class, 'destroy'])->name('admin.rate-plans.destroy');
+
+        Route::get('seasons', [AdminSeasonController::class, 'index'])->name('admin.seasons');
+        Route::post('seasons', [AdminSeasonController::class, 'store'])->name('admin.seasons.store');
+        Route::get('seasons/{season}/edit', [AdminSeasonController::class, 'edit'])->name('admin.seasons.edit');
+        Route::put('seasons/{season}', [AdminSeasonController::class, 'update'])->name('admin.seasons.update');
+        Route::delete('seasons/{season}', [AdminSeasonController::class, 'destroy'])->name('admin.seasons.destroy');
 
         Route::get('extras', [AdminExtraController::class, 'index'])->name('admin.extras');
         Route::get('extras/create', [AdminExtraController::class, 'create'])->name('admin.extras.create');

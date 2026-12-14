@@ -856,4 +856,21 @@ return [
     'invite_title' => 'Witamy',
     'invite_intro' => 'Wybierz hasło dla :email. Twoja rola: :role.',
     'invite_accepted' => 'Twoje konto jest gotowe.',
+
+    // Seasons: a price for a range of dates, by night of the week.
+    'seasons' => 'Sezony',
+    'seasons_intro' => 'Sezon ustala cenę za noc w wybranym okresie, w razie potrzeby inną dla każdej nocy tygodnia. Noce poza sezonami kosztują stawkę domyślną typu pokoju. Cena wpisana ręcznie w kalendarzu dostępności zawsze ma pierwszeństwo przed sezonem.',
+    'seasons_none' => 'Brak sezonów. Każda noc kosztuje stawkę domyślną swojego typu pokoju.',
+    'season_add' => 'Dodaj sezon',
+    'season_created' => 'Sezon utworzony. Teraz podaj ceny.',
+    'season_deleted' => 'Sezon „:name” został usunięty.',
+    'season_delete_confirm' => 'Usunąć sezon „:name”? Jego noce wrócą do stawki domyślnej. Istniejące rezerwacje zachowają swoją cenę.',
+    'season_first_night' => 'Pierwsza noc',
+    'season_last_night' => 'Ostatnia noc',
+    'season_priority' => 'Priorytet',
+    'season_priority_hint' => 'Gdy dwa sezony obejmują tę samą noc, cenę ustala ten o wyższym priorytecie. Krótkiemu sezonowi wewnątrz długiego, na przykład tygodniowi świątecznemu latem, nadaj wyższą liczbę.',
+    'season_no_prices' => 'brak cen',
+    'season_prices' => 'Cena za noc',
+    'season_prices_hint' => 'Jedna cena na każdą noc tygodnia, w Twojej walucie (120 lub 119.50). Noc nosi nazwę wieczoru przyjazdu. Puste pole oznacza, że ta noc zachowuje cenę podaną pod typem pokoju.',
+    'season_otherwise' => 'w innym razie :price',
 ];

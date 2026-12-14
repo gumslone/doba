@@ -184,9 +184,12 @@ Everything below is implemented and covered by tests.
   arrival night only, closed-to-departure on the checkout night only,
   `min_stay_through`, occupancy limits, multi-room composition. A missing row
   is unbookable, never "assume available".
-- **Rate resolution**: per-date override → season rate (priority + weekday
-  bitmask) → default rate, then the chosen **rate plan's** adjustment —
+- **Rate resolution**: per-date override → season rate (priority, then
+  the narrowest set of weekdays) → default rate, then the chosen **rate plan's** adjustment —
   frozen per night into the booking so a confirmed price never moves.
+- **Seasons**: a range of dates with a price for each night of the week,
+  per room type, edited under *Seasons*; where two overlap the higher
+  priority wins.
 - **Rate plans**: flexible, non-refundable saver, early bird, long stay.
   Each carries eligibility (nights, days-before-arrival, a validity window
   bounded by the *stay*), a percent (basis points) or fixed adjustment
