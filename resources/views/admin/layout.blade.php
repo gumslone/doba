@@ -47,11 +47,24 @@
         __('admin.group_system') => [
             ['/admin/settings', __('admin.settings'), 'admin/settings*'],
             ['/admin/mail', __('admin.mail'), 'admin/mail*'],
+            ['/admin/staff', __('admin.staff'), 'admin/staff*'],
             ['/admin/api', __('admin.api'), 'admin/api*'],
             ['/admin/update', __('admin.update'), 'admin/update*'],
             ['/admin/security', __('admin.security'), 'admin/security*'],
         ],
     ];
+
+    // Only what this person's role can open. A link that answers "not
+    // for you" is worse than no link.
+    $staff = auth()->user();
+    $sections = array_filter(array_map(
+        static fn (array $links): array => array_values(array_filter(
+            $links,
+            static fn (array $link): bool => $staff !== null && \App\Support\Security\Access::allowsPath($staff, $link[0]),
+        )),
+        $sections,
+    ));
+    $home = $staff === null ? '/admin' : \App\Support\Security\Access::home($staff);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -91,7 +104,7 @@
     <div class="lg:flex">
         <aside class="hidden w-60 shrink-0 border-r border-neutral-200 bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
             <div class="px-5 py-5">
-                <a href="/admin/front-desk" class="text-lg font-semibold">Doba</a>
+                <a href="{{ $home }}" class="text-lg font-semibold">Doba</a>
             </div>
 
             <nav class="px-2 pb-4" aria-label="{{ __('admin.sections') }}">
@@ -128,7 +141,11 @@
                      message arrived. Mail is the one subsystem that fails
                      silently, so the warning is deliberately hard to ignore
                      and deliberately not dismissible. --}}
-                @unless (app(App\Support\Mail\MailSettings::class)->isConfirmed() || request()->is('admin/mail*') || \App\Support\Demo\Demo::enabled())
+                {{-- Only to somebody who can do something about it: the mail
+                     settings are the owner's, and a receptionist told every
+                     morning about a screen they cannot open learns to stop
+                     reading the yellow box. --}}
+                @unless ($staff?->role->may('system') !== true || app(App\Support\Mail\MailSettings::class)->isConfirmed() || request()->is('admin/mail*') || \App\Support\Demo\Demo::enabled())
                     <p class="mb-6 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                         <a href="/admin/mail" class="font-medium underline">{{ __('admin.mail_unconfirmed') }}</a>
                         — {{ __('admin.mail_unconfirmed_hint') }}

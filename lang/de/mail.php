@@ -56,4 +56,17 @@ return [
     'notice_refund_owed' => 'Es ist eine Erstattung von :amount fällig. Öffnen Sie die Buchung, um sie zu veranlassen.',
     'notice_no_refund' => 'Es ist nichts zu erstatten: Die gezahlten :amount sind nach dem gebuchten Tarif nicht erstattungsfähig.',
     'notice_open' => 'Buchung öffnen',
+
+    // Staff: a forgotten password, and an invitation.
+    'staff_reset_subject' => 'Neues Passwort wählen',
+    'staff_reset_heading' => 'Ein neues Passwort',
+    'staff_reset_body' => 'Für Ihr Konto bei :hotel wurde ein neues Passwort angefordert. Wenn Sie das waren, wählen Sie es über die Schaltfläche unten.',
+    'staff_reset_button' => 'Neues Passwort wählen',
+    'staff_reset_expiry' => 'Der Link gilt :minutes Minuten und nur einmal. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese Nachricht: Ihr Passwort bleibt unverändert.',
+    'staff_invite_subject' => 'Ihr Konto',
+    'staff_invite_heading' => 'Willkommen im Team',
+    'staff_invite_body' => 'Für Sie wurde im Buchungssystem von :hotel ein Konto mit der Rolle :role angelegt.',
+    'staff_invite_login' => 'Sie melden sich mit dieser Adresse an: :email',
+    'staff_invite_button' => 'Passwort wählen',
+    'staff_invite_expiry' => 'Der Link gilt :hours Stunden. Bitten Sie danach um eine neue Einladung.',
 ];

@@ -26,10 +26,12 @@ use App\Http\Controllers\Admin\AdminRoomController;
 use App\Http\Controllers\Admin\AdminRoomTypeController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminSettingsController;
+use App\Http\Controllers\Admin\AdminStaffController;
 use App\Http\Controllers\Admin\AdminUpdateController;
 use App\Http\Controllers\Admin\AdminVenueController;
 use App\Http\Controllers\Admin\AdminVoucherController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\PhotoController;
 use App\Http\Controllers\Admin\StyleController;
 use App\Http\Controllers\BookingController;
@@ -47,7 +49,9 @@ use App\Http\Controllers\VoucherController;
 use App\Http\Middleware\DemoGuard;
 use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\StaffAccess;
 use App\Support\Routing\Localization;
+use App\Support\Security\Access;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -117,14 +121,43 @@ Route::prefix('admin')->middleware(SetAdminLocale::class)->group(function (): vo
         Route::post('login', [AuthController::class, 'login'])
             ->middleware('throttle:10,1')
             ->name('admin.login.submit');
+
+        // The way back in without a shell (§14). Throttled hard: each
+        // request is a mail sent to somebody.
+        Route::get('forgot', [PasswordResetController::class, 'request'])->name('admin.forgot');
+        Route::post('forgot', [PasswordResetController::class, 'send'])
+            ->middleware('throttle:5,10')
+            ->name('admin.forgot.send');
+        Route::get('reset/{token}', [PasswordResetController::class, 'edit'])->name('admin.reset');
+        Route::post('reset', [PasswordResetController::class, 'update'])
+            ->middleware('throttle:10,10')
+            ->name('admin.reset.update');
+
+        // A new colleague's first password. The signature is the proof
+        // the link came from an owner; nothing else on it is secret.
+        Route::middleware('signed:relative')->group(function (): void {
+            Route::get('invite/{user}', [PasswordResetController::class, 'invitation'])->name('admin.invite');
+            Route::post('invite/{user}', [PasswordResetController::class, 'accept'])->name('admin.invite.accept');
+        });
     });
 
     // auth.session: every request checks that the session was opened under
     // the password the account has now. Without it logoutOtherDevices()
     // did nothing, and changing a stolen password left the thief logged in.
-    Route::middleware(['auth', 'auth.session', DemoGuard::class])->group(function (): void {
+    //
+    // StaffAccess: what this person's role may open, decided by route
+    // name in App\Support\Security\Access.
+    Route::middleware(['auth', 'auth.session', StaffAccess::class, DemoGuard::class])->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('admin.logout');
-        Route::redirect('/', '/admin/pages');
+        Route::get('/', fn (Request $request) => redirect(Access::home($request->user())))->name('admin.home');
+
+        Route::get('staff', [AdminStaffController::class, 'index'])->name('admin.staff');
+        Route::post('staff', [AdminStaffController::class, 'store'])->name('admin.staff.store');
+        Route::post('staff/{user}', [AdminStaffController::class, 'update'])->name('admin.staff.update');
+        Route::post('staff/{user}/disable', [AdminStaffController::class, 'disable'])->name('admin.staff.disable');
+        Route::post('staff/{user}/enable', [AdminStaffController::class, 'enable'])->name('admin.staff.enable');
+        Route::post('staff/{user}/invite', [AdminStaffController::class, 'resend'])->name('admin.staff.invite');
+        Route::post('staff/{user}/2fa', [AdminStaffController::class, 'resetTwoFactor'])->name('admin.staff.2fa');
 
         Route::get('pages', [AdminPageController::class, 'index'])->name('admin.pages');
         Route::get('pages/create', [AdminPageController::class, 'create'])->name('admin.pages.create');

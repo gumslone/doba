@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Security\Access;
 use App\Support\Security\TwoFactor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,9 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! Auth::validate($credentials)) {
+        // A switched-off account fails exactly like a wrong password: the
+        // form does not say which of the two it was.
+        if (! Auth::validate($credentials + ['disabled_at' => null])) {
             RateLimiter::hit($key, self::LOCKOUT_SECONDS);
 
             throw ValidationException::withMessages([
@@ -92,9 +95,10 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         // The front desk, not the CMS: it is the screen a hotel opens
-        // in the morning. `intended` still wins, so a deep link survives
-        // the login it triggered.
-        return redirect()->intended('/admin/front-desk');
+        // in the morning — or the housekeeping list, for somebody whose
+        // role stops there. `intended` still wins, so a deep link
+        // survives the login it triggered.
+        return redirect()->intended(Access::home($user));
     }
 
     public function challenge(Request $request): View|RedirectResponse
@@ -137,7 +141,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $ok = $user !== null && $user->totp_secret !== null && (
+        $ok = $user !== null && $user->disabled_at === null && $user->totp_secret !== null && (
             $twoFactor->verifyOnce($user, $code)
             || $user->useRecoveryCode($code)
         );
@@ -153,7 +157,7 @@ class AuthController extends Controller
         Auth::login($user, (bool) ($pending['remember'] ?? false));
         $request->session()->regenerate();
 
-        return redirect()->intended('/admin/front-desk');
+        return redirect()->intended(Access::home($user));
     }
 
     /**

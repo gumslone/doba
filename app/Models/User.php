@@ -3,12 +3,15 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Role;
+use App\Mail\StaffPasswordReset;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * @property string|null $locale
@@ -16,6 +19,9 @@ use Illuminate\Support\Facades\Hash;
  * @property CarbonImmutable|null $totp_confirmed_at
  * @property array<int,string>|null $totp_recovery_codes
  * @property int|null $totp_last_step
+ * @property Role $role
+ * @property CarbonImmutable|null $disabled_at
+ * @property CarbonImmutable|null $invited_at
  */
 class User extends Authenticatable
 {
@@ -33,6 +39,33 @@ class User extends Authenticatable
         'password',
         'locale',
     ];
+
+    /**
+     * A model made in memory is what the column default would make it.
+     * `role` is deliberately not fillable: it is set by name, by an
+     * owner, and never by whatever a form happened to post.
+     *
+     * @var array<string,mixed>
+     */
+    protected $attributes = [
+        'role' => 'owner',
+    ];
+
+    public function isOwner(): bool
+    {
+        return $this->role === Role::Owner;
+    }
+
+    /**
+     * In the hotel's own wording and the reader's own language, rather
+     * than the framework's English notification.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        Mail::to($this->email)->send(new StaffPasswordReset($this, (string) $token));
+    }
 
     /**
      * Second-factor state (§14). Encrypted at rest; never serialised.
@@ -88,6 +121,9 @@ class User extends Authenticatable
             'totp_secret' => 'encrypted',
             'totp_recovery_codes' => 'encrypted:array',
             'totp_confirmed_at' => 'immutable_datetime',
+            'role' => Role::class,
+            'disabled_at' => 'immutable_datetime',
+            'invited_at' => 'immutable_datetime',
         ];
     }
 }

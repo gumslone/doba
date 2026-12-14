@@ -88,6 +88,9 @@
         </table>
     </section>
 
+    {{-- The guest book leaving the building, or a guest leaving the
+         guest book: a manager's decision. --}}
+    @if (auth()->user()?->role->may('manage'))
     <section class="rounded border border-neutral-200 bg-white p-5">
         <h2 class="font-medium">{{ __('admin.guest_privacy') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-neutral-600">{{ __('admin.guest_privacy_hint') }}</p>
@@ -112,4 +115,5 @@
             @endunless
         </div>
     </section>
+    @endif
 @endsection

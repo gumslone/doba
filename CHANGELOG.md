@@ -9,6 +9,20 @@ release so far is marked pre-release for that reason.
 
 ## Unreleased
 
+### Added
+
+- **Staff accounts with roles.** An owner invites colleagues by email
+  under *Staff* and makes each one an owner, a manager, reception or
+  housekeeping. Until now everybody who could sign in could refund a
+  payment and change the mail server. Existing accounts stay owners.
+  Accounts are switched off, not deleted, and a switched-off account is
+  signed out at once.
+- **"Forgot your password?" on the login screen.** A mailed link, good for
+  an hour and once. It does not bypass two-factor sign-in. This reverses
+  an earlier decision to offer no mailed reset, because most shared hosts
+  have no shell to run the reset command in; set
+  `DOBA_ADMIN_PASSWORD_RESET=false` to keep the old behaviour.
+
 ### Security
 
 - **Dependencies brought up to date.** The framework and the libraries

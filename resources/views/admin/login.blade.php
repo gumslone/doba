@@ -19,6 +19,10 @@
             </p>
         @endif
 
+        @if (session('status'))
+            <p class="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">{{ session('status') }}</p>
+        @endif
+
         <label for="email" class="mt-6 block text-sm font-medium">{{ __('admin.email') }}</label>
         <input type="email" id="email" name="email" required autofocus value="{{ old('email', \App\Support\Demo\Demo::enabled() ? config('doba.admin.email') : '') }}"
                class="mt-1 w-full rounded border border-neutral-300 px-3 py-2">
@@ -36,6 +40,12 @@
         <button type="submit" class="mt-6 w-full rounded bg-neutral-900 px-4 py-2 text-white">
             {{ __('admin.sign_in') }}
         </button>
+
+        @unless (\App\Support\Demo\Demo::enabled() || ! config('doba.admin.password_reset', true))
+            <p class="mt-4 text-center text-sm">
+                <a href="/admin/forgot" class="text-neutral-500 underline hover:text-neutral-900">{{ __('admin.forgot_link') }}</a>
+            </p>
+        @endunless
     </form>
 
     @php $adminLocales = \App\Support\Routing\AdminLocale::available(); @endphp

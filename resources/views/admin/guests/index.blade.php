@@ -9,10 +9,12 @@
 
         {{-- The consenting list goes wherever the newsletter is written.
              The count is next to the button so nobody exports to find out. --}}
-        <a href="/admin/guests/export-consenting"
-           class="rounded border border-neutral-300 px-4 py-2 text-sm">
-            {{ __('admin.guests_export_consenting', ['count' => $consenting]) }}
-        </a>
+        @if (auth()->user()?->role->may('manage'))
+            <a href="/admin/guests/export-consenting"
+               class="rounded border border-neutral-300 px-4 py-2 text-sm">
+                {{ __('admin.guests_export_consenting', ['count' => $consenting]) }}
+            </a>
+        @endif
     </div>
 
     <form method="GET" action="/admin/guests" class="mb-6">

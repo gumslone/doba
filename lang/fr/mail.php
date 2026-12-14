@@ -56,4 +56,17 @@ return [
     'notice_refund_owed' => 'Un remboursement de :amount est dû. Ouvrez la réservation pour l’effectuer.',
     'notice_no_refund' => 'Rien n’est à rembourser : les :amount réglés ne sont pas remboursables selon le tarif réservé.',
     'notice_open' => 'Ouvrir la réservation',
+
+    // Staff: a forgotten password, and an invitation.
+    'staff_reset_subject' => 'Choisir un nouveau mot de passe',
+    'staff_reset_heading' => 'Un nouveau mot de passe',
+    'staff_reset_body' => 'Un nouveau mot de passe a été demandé pour votre compte chez :hotel. Si c’était vous, choisissez-le avec le bouton ci-dessous.',
+    'staff_reset_button' => 'Choisir un nouveau mot de passe',
+    'staff_reset_expiry' => 'Le lien est valable :minutes minutes et une seule fois. Si vous ne l’avez pas demandé, ignorez ce message : votre mot de passe reste inchangé.',
+    'staff_invite_subject' => 'Votre compte',
+    'staff_invite_heading' => 'Bienvenue dans l’équipe',
+    'staff_invite_body' => 'Un compte a été créé pour vous dans le système de réservation de :hotel, avec le rôle :role.',
+    'staff_invite_login' => 'Vous vous connectez avec cette adresse : :email',
+    'staff_invite_button' => 'Choisir votre mot de passe',
+    'staff_invite_expiry' => 'Le lien est valable :hours heures. Passé ce délai, demandez une nouvelle invitation.',
 ];

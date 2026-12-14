@@ -458,10 +458,35 @@ switched on under *Your account*, with eight single-use recovery codes
 shown once; turning it off or reissuing codes needs the password, so a
 session left open on a desk cannot weaken the account it is in. Remember-me
 is a checkbox that defaults to off — on a shared front-desk PC a long-lived
-cookie is everyone's session. There is deliberately no "forgot password"
-link: whoever can run `php artisan doba:admin:reset-password` on the server
-is the owner, and that is their reset (`--clear-2fa` for the phone that
-fell in the lake).
+cookie is everyone's session.
+
+**Staff accounts.** Under *Staff* an owner invites the people who work in
+the hotel and gives each one a role. Nobody types a password for somebody
+else: the invitation is a link, good for 72 hours, to choose their own.
+
+| Role | May use |
+|---|---|
+| Owner | Everything, including settings, mail, API keys, updates, backups and staff |
+| Manager | Daily business: prices and availability, rooms, website content, refunds, invoices, reports, guest data exports |
+| Reception | The front desk: arrivals and departures, bookings, taking payments, guests, enquiries, housekeeping |
+| Housekeeping | The housekeeping list |
+
+Each role includes the ones below it. The role is checked on every
+request, by one middleware, and a screen nobody has assigned belongs to
+the owner until somebody does (a test fails until they do). Accounts are
+switched off rather than deleted, so a past payment keeps the name of who
+took it; a switched-off account is signed out at its next click. An owner
+can remove a colleague's lost second factor, and cannot demote or switch
+off themselves, which is what keeps a hotel from having no owner.
+
+**Forgotten password.** The login screen mails a link, good for an hour
+and once, to choose a new one. It answers the same way whether or not the
+address has an account, and it never gets past the second factor: a
+mailbox somebody else can read is not worth more than the password it
+replaces. A hotel that does not want its mailbox to be a way in at all
+sets `DOBA_ADMIN_PASSWORD_RESET=false`; then the only way back is
+`php artisan doba:admin:reset-password` on the server (`--clear-2fa` for
+the phone that fell in the lake), which works either way.
 
 ## Returning-guest discount
 

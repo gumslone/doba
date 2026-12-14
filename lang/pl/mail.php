@@ -67,4 +67,17 @@ return [
     'notice_refund_owed' => 'Należy zwrócić :amount. Otwórz rezerwację, aby wykonać zwrot.',
     'notice_no_refund' => 'Nic nie trzeba zwracać: wpłacona kwota :amount jest bezzwrotna zgodnie z zarezerwowaną taryfą.',
     'notice_open' => 'Otwórz rezerwację',
+
+    // Staff: a forgotten password, and an invitation.
+    'staff_reset_subject' => 'Ustaw nowe hasło',
+    'staff_reset_heading' => 'Nowe hasło',
+    'staff_reset_body' => 'Ktoś poprosił o nowe hasło do Twojego konta w :hotel. Jeśli to Ty, ustaw je przyciskiem poniżej.',
+    'staff_reset_button' => 'Ustaw nowe hasło',
+    'staff_reset_expiry' => 'Link działa przez :minutes min i tylko raz. Jeśli o niego nie prosisz, zignoruj tę wiadomość: hasło pozostanie bez zmian.',
+    'staff_invite_subject' => 'Twoje konto',
+    'staff_invite_heading' => 'Witamy w zespole',
+    'staff_invite_body' => 'W systemie rezerwacji :hotel utworzono dla Ciebie konto z rolą: :role.',
+    'staff_invite_login' => 'Logujesz się tym adresem: :email',
+    'staff_invite_button' => 'Wybierz hasło',
+    'staff_invite_expiry' => 'Link działa przez :hours godz. Potem poproś o nowe zaproszenie.',
 ];

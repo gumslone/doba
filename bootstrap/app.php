@@ -8,11 +8,13 @@ use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\RunSchedulerWhenIdle;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\StaffAccess;
 use App\Models\Redirect;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -40,8 +42,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // on it; AppServiceProvider forces the scheme from APP_URL.
 
         $middleware->redirectGuestsTo('/admin/login');
-        // The screen a hotel opens in the morning, not the CMS.
-        $middleware->redirectUsersTo('/admin/front-desk');
+        // The screen a hotel opens in the morning, not the CMS — or, for
+        // somebody whose role stops short of it, whichever is theirs.
+        $middleware->redirectUsersTo('/admin');
+
+        // A role is checked before the route's models are looked up. The
+        // other way round, a receptionist posting to a refund they may
+        // not make would learn from a 404 which payments exist.
+        $middleware->prependToPriorityList(SubstituteBindings::class, StaffAccess::class);
 
         // Webhooks authenticate by provider signature, not by session.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

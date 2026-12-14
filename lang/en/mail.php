@@ -67,4 +67,17 @@ return [
     'notice_refund_owed' => 'A refund of :amount is owed. Open the booking to send it.',
     'notice_no_refund' => 'Nothing is owed back: the :amount paid is not refundable under the rate that was booked.',
     'notice_open' => 'Open the booking',
+
+    // Staff: a forgotten password, and an invitation.
+    'staff_reset_subject' => 'Choose a new password',
+    'staff_reset_heading' => 'A new password',
+    'staff_reset_body' => 'Somebody asked for a new password for your account at :hotel. If that was you, choose one with the button below.',
+    'staff_reset_button' => 'Choose a new password',
+    'staff_reset_expiry' => 'The link works for :minutes minutes and only once. If you did not ask for it, ignore this message: your password stays as it is.',
+    'staff_invite_subject' => 'Your account',
+    'staff_invite_heading' => 'Welcome to the team',
+    'staff_invite_body' => 'An account has been created for you in the booking system of :hotel, with the role :role.',
+    'staff_invite_login' => 'You sign in with this address: :email',
+    'staff_invite_button' => 'Choose your password',
+    'staff_invite_expiry' => 'The link works for :hours hours. After that, ask for a new invitation.',
 ];

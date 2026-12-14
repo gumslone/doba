@@ -120,7 +120,8 @@
                                     <span class="shrink-0 font-medium">{{ $payment->type === 'refund' ? '−' : '' }}{{ Money::format($payment->amount, $payment->currency) }}</span>
                                 </div>
 
-                                @if (($refundable[$payment->id] ?? 0) > 0)
+                                {{-- Money going out is the manager's to send, not the desk's. --}}
+                                @if (($refundable[$payment->id] ?? 0) > 0 && auth()->user()?->role->may('manage'))
                                     <form method="POST" action="/admin/bookings/{{ $booking->id }}/payments/{{ $payment->id }}/refund"
                                           data-confirm="{{ __('admin.booking_refund_confirm') }}"
                                           class="mt-2 flex items-end gap-2">

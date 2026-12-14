@@ -115,6 +115,13 @@ return [
         // Switched off at runtime by the install wizard: demo content in
         // a real hotel must not come with a login the README prints.
         'seed' => true,
+        // "Forgot your password?" on the login screen. On by default,
+        // because most hotels have no shell to run the reset command in.
+        // It makes the mailbox a way into the account (never past the
+        // second factor); a hotel that would rather it were not can
+        // switch it off and keep `doba:admin:reset-password` as the only
+        // way back.
+        'password_reset' => (bool) env('DOBA_ADMIN_PASSWORD_RESET', true),
     ],
 
     'booking' => [

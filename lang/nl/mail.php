@@ -56,4 +56,17 @@ return [
     'notice_refund_owed' => 'Er moet :amount worden terugbetaald. Open de boeking om dat te doen.',
     'notice_no_refund' => 'Er hoeft niets terugbetaald te worden: de betaalde :amount is volgens het geboekte tarief niet restitueerbaar.',
     'notice_open' => 'Boeking openen',
+
+    // Staff: a forgotten password, and an invitation.
+    'staff_reset_subject' => 'Nieuw wachtwoord kiezen',
+    'staff_reset_heading' => 'Een nieuw wachtwoord',
+    'staff_reset_body' => 'Er is een nieuw wachtwoord aangevraagd voor uw account bij :hotel. Als u dat was, kies het dan met de knop hieronder.',
+    'staff_reset_button' => 'Nieuw wachtwoord kiezen',
+    'staff_reset_expiry' => 'De link is :minutes minuten geldig en werkt één keer. Hebt u er niet om gevraagd, negeer dit bericht dan: uw wachtwoord blijft zoals het is.',
+    'staff_invite_subject' => 'Uw account',
+    'staff_invite_heading' => 'Welkom bij het team',
+    'staff_invite_body' => 'Er is een account voor u aangemaakt in het boekingssysteem van :hotel, met de rol :role.',
+    'staff_invite_login' => 'U logt in met dit adres: :email',
+    'staff_invite_button' => 'Wachtwoord kiezen',
+    'staff_invite_expiry' => 'De link is :hours uur geldig. Vraag daarna een nieuwe uitnodiging aan.',
 ];
