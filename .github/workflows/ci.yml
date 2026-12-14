@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly as well: an advisory is published against the code that is
+  # already here, on a day nobody pushes, and the audit job below is the
+  # only thing that would say so.
+  schedule:
+    - cron: '17 5 * * 1'
 
 permissions:
   contents: read
@@ -111,6 +116,34 @@ jobs:
         if: matrix.db == 'mysql'
 
       - run: php artisan test
+
+  # Reads the two lock files and nothing else, so it needs no install and
+  # fails in seconds. Sixty-three advisories once piled up here unseen,
+  # because nothing looked: a known hole in a dependency is a hole in
+  # every hotel that installed the release.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: PHP packages
+        run: composer audit --locked
+
+      # What is shipped to a guest's browser, and the build tools at the
+      # level that could alter what is shipped.
+      - name: JavaScript packages
+        run: npm audit --audit-level=high
 
   static-analysis:
     name: Pint & PHPStan

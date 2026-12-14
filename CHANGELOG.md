@@ -7,6 +7,25 @@ update. Full notes with install and update instructions are on the
 Doba is pre-1.0: no hotel has run on it in production yet, and every
 release so far is marked pre-release for that reason.
 
+## Unreleased
+
+### Security
+
+- **Dependencies brought up to date.** The framework and the libraries
+  under it had fallen 63 published advisories behind (one critical, in a
+  part of Laravel Doba does not use; several that it does, in proxy
+  headers, validation, mail and Markdown). Laravel is now 12.77, Symfony
+  7.4.26, Guzzle 7.18. The JavaScript build tools and the two libraries
+  shipped to the browser are updated the same way.
+- **CI now fails on a known vulnerability** in either lock file, on every
+  push and once a week, and Dependabot proposes the routine updates. This
+  is what was missing: nothing was looking.
+
+### Changed
+
+- The pinned PHP platform is 8.4.1, up from 8.4.0, because the patched
+  libraries require it. PHP 8.4.0 itself is no longer installable.
+
 ## v0.5.0 — 2026-12-12
 
 A full review of the code and of the running system, and the fixes for

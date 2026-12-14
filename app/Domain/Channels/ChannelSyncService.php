@@ -484,7 +484,7 @@ class ChannelSyncService
             $previous = $row->date;
         }
 
-        if ($start !== null && $previous !== null) {
+        if ($start !== null) {
             // DTEND is exclusive, so the run ends the morning after its
             // last blocked night.
             $events[] = $this->blockEvent($roomType, $start, $previous->addDay());
